@@ -79,6 +79,7 @@
     <Compile Include="FormTurnSummary.Designer.cs" />
     <Compile Include="MapaMilitar\MapaLatam.cs" />
     <Compile Include="Models\EconomyManager.cs" />
+    <Compile Include="Models\Edificio.cs" />
     <Compile Include="Models\EventoFuturo.cs" />
     <Compile Include="Models\MilitaryManager.cs" />
     <Compile Include="Models\Pais.cs" />
@@ -90,6 +91,9 @@
     <Compile Include="Simulacion\MotorEventos.cs" />
     <EmbeddedResource Include="FormGame.resx">
       <DependentUpon>FormGame.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormNewGame.resx">
+      <DependentUpon>FormNewGame.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>

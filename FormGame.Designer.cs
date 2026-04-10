@@ -33,6 +33,9 @@ namespace MA3_Simulador
             this.btnNuevaPartida = new System.Windows.Forms.Button();
             this.btnSalir = new System.Windows.Forms.Button();
             this.panelDashboard = new System.Windows.Forms.Panel();
+            this.btnAplicarDecision = new System.Windows.Forms.Button();
+            this.ListadeEventoFuturos = new System.Windows.Forms.Label();
+            this.listFEL = new System.Windows.Forms.ListBox();
             this.lblPais = new System.Windows.Forms.Label();
             this.lblTesoro = new System.Windows.Forms.Label();
             this.lblPoblacion = new System.Windows.Forms.Label();
@@ -42,8 +45,6 @@ namespace MA3_Simulador
             this.btnAvanzarTurno = new System.Windows.Forms.Button();
             this.btnVolverMenu = new System.Windows.Forms.Button();
             this.gameTimer = new System.Windows.Forms.Timer(this.components);
-            this.listFEL = new System.Windows.Forms.ListBox();
-            this.ListadeEventoFuturos = new System.Windows.Forms.Label();
             this.panelMenu.SuspendLayout();
             this.panelDashboard.SuspendLayout();
             this.SuspendLayout();
@@ -52,7 +53,7 @@ namespace MA3_Simulador
             // 
             this.panelMenu.Controls.Add(this.btnNuevaPartida);
             this.panelMenu.Controls.Add(this.btnSalir);
-            this.panelMenu.Location = new System.Drawing.Point(0, 0);
+            this.panelMenu.Location = new System.Drawing.Point(648, 79);
             this.panelMenu.Name = "panelMenu";
             this.panelMenu.Size = new System.Drawing.Size(800, 450);
             this.panelMenu.TabIndex = 0;
@@ -82,6 +83,7 @@ namespace MA3_Simulador
             // 
             // panelDashboard
             // 
+            this.panelDashboard.Controls.Add(this.btnAplicarDecision);
             this.panelDashboard.Controls.Add(this.ListadeEventoFuturos);
             this.panelDashboard.Controls.Add(this.listFEL);
             this.panelDashboard.Controls.Add(this.panelMenu);
@@ -98,6 +100,33 @@ namespace MA3_Simulador
             this.panelDashboard.Size = new System.Drawing.Size(800, 450);
             this.panelDashboard.TabIndex = 1;
             this.panelDashboard.Visible = false;
+            // 
+            // btnAplicarDecision
+            // 
+            this.btnAplicarDecision.Location = new System.Drawing.Point(34, 399);
+            this.btnAplicarDecision.Name = "btnAplicarDecision";
+            this.btnAplicarDecision.Size = new System.Drawing.Size(117, 23);
+            this.btnAplicarDecision.TabIndex = 10;
+            this.btnAplicarDecision.Text = "Aplicar Decision";
+            this.btnAplicarDecision.UseVisualStyleBackColor = true;
+            this.btnAplicarDecision.MouseClick += new System.Windows.Forms.MouseEventHandler(this.btnAplicarDecision_MouseClick);
+            // 
+            // ListadeEventoFuturos
+            // 
+            this.ListadeEventoFuturos.AutoSize = true;
+            this.ListadeEventoFuturos.Location = new System.Drawing.Point(31, 334);
+            this.ListadeEventoFuturos.Name = "ListadeEventoFuturos";
+            this.ListadeEventoFuturos.Size = new System.Drawing.Size(120, 13);
+            this.ListadeEventoFuturos.TabIndex = 9;
+            this.ListadeEventoFuturos.Text = "Lista de eventos futuros";
+            // 
+            // listFEL
+            // 
+            this.listFEL.FormattingEnabled = true;
+            this.listFEL.Location = new System.Drawing.Point(34, 350);
+            this.listFEL.Name = "listFEL";
+            this.listFEL.Size = new System.Drawing.Size(258, 30);
+            this.listFEL.TabIndex = 8;
             // 
             // lblPais
             // 
@@ -158,6 +187,7 @@ namespace MA3_Simulador
             this.listDecisiones.Name = "listDecisiones";
             this.listDecisiones.Size = new System.Drawing.Size(350, 293);
             this.listDecisiones.TabIndex = 5;
+            this.listDecisiones.SelectedIndexChanged += new System.EventHandler(this.listDecisiones_SelectedIndexChanged);
             // 
             // btnAvanzarTurno
             // 
@@ -184,23 +214,6 @@ namespace MA3_Simulador
             // gameTimer
             // 
             this.gameTimer.Interval = 1000;
-            // 
-            // listFEL
-            // 
-            this.listFEL.FormattingEnabled = true;
-            this.listFEL.Location = new System.Drawing.Point(34, 350);
-            this.listFEL.Name = "listFEL";
-            this.listFEL.Size = new System.Drawing.Size(258, 30);
-            this.listFEL.TabIndex = 8;
-            // 
-            // ListadeEventoFuturos
-            // 
-            this.ListadeEventoFuturos.AutoSize = true;
-            this.ListadeEventoFuturos.Location = new System.Drawing.Point(31, 334);
-            this.ListadeEventoFuturos.Name = "ListadeEventoFuturos";
-            this.ListadeEventoFuturos.Size = new System.Drawing.Size(120, 13);
-            this.ListadeEventoFuturos.TabIndex = 9;
-            this.ListadeEventoFuturos.Text = "Lista de eventos futuros";
             // 
             // FormGame
             // 
@@ -271,6 +284,7 @@ namespace MA3_Simulador
         private System.Windows.Forms.Timer gameTimer;
         private System.Windows.Forms.Label ListadeEventoFuturos;
         private System.Windows.Forms.ListBox listFEL;
+        private System.Windows.Forms.Button btnAplicarDecision;
     }
 }
 

@@ -11,6 +11,7 @@ namespace MA3_Simulador.Models
         private const int MaxOrdenesMilitaresPorTurno = 5;
         private const int RefuerzoBasePorTerritorio = 1;
 
+        public string PaisSeleccionado { get; set; }
         public MapaLatam Mapa { get; }
         public int TurnoActual { get; private set; }
         public string NombreJugador { get; }
@@ -28,7 +29,7 @@ namespace MA3_Simulador.Models
         private readonly List<OrdenMilitar> _ordenesPendientes = new List<OrdenMilitar>();
         public IReadOnlyList<OrdenMilitar> OrdenesPendientes => _ordenesPendientes.AsReadOnly();
 
-        public Partida(string nombreJugador, string dificultad, int turnosMaximos)
+        public Partida(string nombreJugador, string dificultad, int turnosMaximos, string paisSeleccionado)
         {
             NombreJugador = nombreJugador;
             Dificultad = dificultad;
@@ -42,6 +43,9 @@ namespace MA3_Simulador.Models
                 Mapa.Territorios["MEX"].DuenoId = DuenoJugador;
                 Mapa.Territorios["MEX"].Tropas = 5;
             }
+
+            PaisSeleccionado = paisSeleccionado;
+            Mapa = new MapaLatam();
         }
 
         // Encola una orden; devuelve null si OK o mensaje de error

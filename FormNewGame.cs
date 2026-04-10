@@ -5,6 +5,9 @@ namespace MA3_Simulador
 {
     public partial class FormNewGame : Form
     {
+        private ComboBox cmbIdeologia;
+        private ComboBox cmbPais;
+
         public FormNewGame()
         {
             InitializeComponent();
@@ -17,6 +20,7 @@ namespace MA3_Simulador
 
         private void btnStart_Click(object sender, EventArgs e)
         {
+            string paisSeleccionado = cmbPais?.SelectedItem?.ToString() ?? "MEX";
             if (string.IsNullOrWhiteSpace(txtPlayerName.Text))
             {
                 MessageBox.Show("Por favor, ingrese el nombre del presidente.");
@@ -26,7 +30,7 @@ namespace MA3_Simulador
             string difficulty = cmbDifficulty.SelectedItem?.ToString() ?? "Normal";
             int totalTurns = (int)nudTurns.Value;
             // Create shared game state (Partida) and pass it to the game form
-            var partida = new Models.Partida(playerName, difficulty, totalTurns);
+            var partida = new Models.Partida(playerName, difficulty, totalTurns, paisSeleccionado);
             var formGame = new FormGame(partida);
             // Show the game form owned by the main menu so returning to menu works when the game closes
             var ownerWindow = this.Owner as IWin32Window;
@@ -36,5 +40,7 @@ namespace MA3_Simulador
                 formGame.Show();
             this.Close();
         }
+
+       
     }
 }

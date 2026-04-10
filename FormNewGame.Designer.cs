@@ -138,6 +138,35 @@ namespace MA3_Simulador
             ((System.ComponentModel.ISupportInitialize)(this.nudTurns)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
+
+
+            this.cmbPais = new System.Windows.Forms.ComboBox();
+            this.cmbIdeologia = new System.Windows.Forms.ComboBox();
+            this.SuspendLayout();
+            // 
+            // cmbPais
+            // 
+            this.cmbPais.FormattingEnabled = true;
+            this.cmbPais.Location = new System.Drawing.Point(37, 32);
+            this.cmbPais.Name = "cmbPais";
+            this.cmbPais.Size = new System.Drawing.Size(121, 21);
+            this.cmbPais.TabIndex = 0;
+            // 
+            // cmbIdeologia
+            // 
+            this.cmbIdeologia.FormattingEnabled = true;
+            this.cmbIdeologia.Location = new System.Drawing.Point(37, 74);
+            this.cmbIdeologia.Name = "cmbIdeologia";
+            this.cmbIdeologia.Size = new System.Drawing.Size(121, 21);
+            this.cmbIdeologia.TabIndex = 1;
+            // 
+            // FormNewGame
+            // 
+            this.ClientSize = new System.Drawing.Size(284, 261);
+            this.Controls.Add(this.cmbIdeologia);
+            this.Controls.Add(this.cmbPais);
+            this.Name = "FormNewGame";
+            this.ResumeLayout(false);
         }
     }
 }

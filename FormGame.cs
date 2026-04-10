@@ -93,8 +93,8 @@ namespace MA3_Simulador
             _motor = new MotorEventos();
 
             _motor.PlanificarEvento(new EventoSimulacion(
-        tiempo: 30,
-        prioridad: 1,
+        tiempo: _motor.RelojSimulacion + 10,
+    prioridad: 3,
         tipo: "ECON",
         nombre: "Recaudación Mensual",
         accion: EventoActualizacionEconomica, // Llamamos a la lógica
@@ -103,7 +103,7 @@ namespace MA3_Simulador
     ));
 
             _motor.PlanificarEvento(new EventoSimulacion(
-       tiempo: 10,
+       tiempo: _motor.RelojSimulacion + 10,
        prioridad: 5,
        tipo: "CRISIS",
        nombre: "Evaluar Desastres Aleatorios",
@@ -595,35 +595,198 @@ namespace MA3_Simulador
 
         private void CargarDecisionesDummy()
         {
-            // Configurar columnas explícitas
-            void SetupGrid(DataGridView grid)
-            {
-                grid.Columns.Clear();
-                var colName = new DataGridViewTextBoxColumn { Name = "colName", HeaderText = "Decisión" };
-                var colCost = new DataGridViewTextBoxColumn { Name = "colCost", HeaderText = "Coste" };
-                var colImpact = new DataGridViewTextBoxColumn { Name = "colImpact", HeaderText = "Impacto" };
-                var colDescription = new DataGridViewTextBoxColumn { Name = "colDescription", HeaderText = "Descripción", Visible = false };
-                grid.Columns.AddRange(colName, colCost, colImpact, colDescription);
-            }
-            if (gridEconomyPolicies != null) SetupGrid(gridEconomyPolicies);
-            if (gridSocialPolicies != null) SetupGrid(gridSocialPolicies);
-            if (gridSecurityPolicies != null) SetupGrid(gridSecurityPolicies);
-            if (gridForeignPolicies != null) SetupGrid(gridForeignPolicies);
+            listDecisiones.Items.Clear();
 
-            // Dummy data
-            for (int i = 1; i <= 10; i++)
+            // Decisiones Económicas
+            listDecisiones.Items.Add(new DecisionItem
             {
-                gridEconomyPolicies?.Rows.Add($"EcoPol {i}", 100 * i, $"Impacto {i}", $"Descripción economía {i}");
-                gridSocialPolicies?.Rows.Add($"SocPol {i}", 80 * i, $"Impacto {i}", $"Descripción social {i}");
-                gridSecurityPolicies?.Rows.Add($"SegPol {i}", 90 * i, $"Impacto {i}", $"Descripción seguridad {i}");
-                gridForeignPolicies?.Rows.Add($"ExtPol {i}", 70 * i, $"Impacto {i}", $"Descripción exterior {i}");
-            }
+                Nombre = "Subir impuestos 5%",
+                Tipo = "ECON",
+                Costo = 0,
+                Descripcion = "Aumenta recaudación pero reduce felicidad",
+                Accion = () => {
+                    _miPais.Economia.TasaImpuestos += 0.05f;
+                    _miPais.Poblacion.IndiceFelicidad -= 10;
+                    rtbNews.AppendText($"[ECON] Impuestos subidos al {_miPais.Economia.TasaImpuestos:P0}. La gente no está contenta.\n");
+                }
+            });
 
-            // Asignar eventos de selección
-            if (gridEconomyPolicies != null) gridEconomyPolicies.SelectionChanged += gridPolicies_SelectionChanged;
-            if (gridSocialPolicies != null) gridSocialPolicies.SelectionChanged += gridPolicies_SelectionChanged;
-            if (gridSecurityPolicies != null) gridSecurityPolicies.SelectionChanged += gridPolicies_SelectionChanged;
-            if (gridForeignPolicies != null) gridForeignPolicies.SelectionChanged += gridPolicies_SelectionChanged;
+            listDecisiones.Items.Add(new DecisionItem
+            {
+                Nombre = "Invertir en Infraestructura ($5000)",
+                Tipo = "ECON",
+                Costo = 5000,
+                Descripcion = "Aumenta capacidad de producción",
+                Accion = () => {
+                    if (_miPais.Economia.TesoroNacional >= 5000)
+                    {
+                        _miPais.Economia.TesoroNacional -= 5000;
+                        _miPais.Economia.CapacidadProduccion += 50; // Necesitas añadir esta propiedad
+
+                        // Programar evento para dentro de 15 ticks (construcción)
+                        _motor.PlanificarEvento(new EventoSimulacion(
+                            tiempo: _motor.RelojSimulacion + 15,
+                            prioridad: 2,
+                            tipo: "CONST",
+                            nombre: "Infraestructura completada",
+                            accion: () => {
+                                _miPais.Economia.CapacidadProduccion += 50; // Bonus adicional al terminar
+                                rtbNews.AppendText("[CONST] Proyecto de infraestructura completado. Producción +50\n");
+                            },
+                            ciclico: false,
+                            intervalo: 0
+                        ));
+
+                        rtbNews.AppendText("[ECON] Inversión en infraestructura iniciada. Terminará en 15 ticks.\n");
+                    }
+                    else
+                    {
+                        MessageBox.Show("Fondos insuficientes");
+                    }
+                }
+            });
+
+            // Decisiones Sociales
+            listDecisiones.Items.Add(new DecisionItem
+            {
+                Nombre = "Aumentar presupuesto de Salud ($2000)",
+                Tipo = "SOC",
+                Costo = 2000,
+                Accion = () => {
+                    if (_miPais.Economia.TesoroNacional >= 2000)
+                    {
+                        _miPais.Economia.TesoroNacional -= 2000;
+                        _miPais.Poblacion.NivelSalud += 5;
+                        _miPais.Poblacion.IndiceFelicidad += 5;
+                        rtbNews.AppendText("[SOC] Inversión en salud realizada. Nivel de salud y felicidad aumentados.\n");
+                    }
+                    else
+                    {
+                        MessageBox.Show("Fondos insuficientes");
+                    }
+                }
+            });
+
+            listDecisiones.Items.Add(new DecisionItem
+            {
+                Nombre = "Reforma Educativa ($3000)",
+                Tipo = "SOC",
+                Costo = 3000,
+                Accion = () => {
+                    if (_miPais.Economia.TesoroNacional >= 3000)
+                    {
+                        _miPais.Economia.TesoroNacional -= 3000;
+                        _miPais.Poblacion.NivelEducacion += 10;
+                        rtbNews.AppendText("[SOC] Reforma educativa implementada. Nivel educativo +10.\n");
+                    }
+                }
+            });
+
+            // Decisiones Militares
+            listDecisiones.Items.Add(new DecisionItem
+            {
+                Nombre = "Reclutar 1000 tropas",
+                Tipo = "MIL",
+                Costo = 1000 * _miPais.Milicia.CostoMantenimiento,
+                Accion = () => {
+                    float costoTotal = 1000 * _miPais.Milicia.CostoMantenimiento;
+                    if (_miPais.Economia.TesoroNacional >= costoTotal)
+                    {
+                        _miPais.Milicia.CantidadTropas += 1000;
+                        _miPais.Poblacion.TotalHabitantes -= 1000; // Ciudadanos se convierten en soldados
+                        _miPais.Economia.TesoroNacional -= costoTotal;
+                        rtbNews.AppendText("[MIL] 1000 nuevas tropas reclutadas.\n");
+                    }
+                    else
+                    {
+                        MessageBox.Show("Fondos insuficientes para reclutar");
+                    }
+                }
+            });
+
+            listDecisiones.Items.Add(new DecisionItem
+            {
+                Nombre = "Entrenar tropas ($1500)",
+                Tipo = "MIL",
+                Costo = 1500,
+                Accion = () => {
+                    if (_miPais.Economia.TesoroNacional >= 1500)
+                    {
+                        _miPais.Economia.TesoroNacional -= 1500;
+
+                        // Programar evento de entrenamiento (PDF página 9)
+                        _motor.PlanificarEvento(new EventoSimulacion(
+                            tiempo: _motor.RelojSimulacion + 10,
+                            prioridad:3,
+                            tipo: "MIL",
+                            nombre: "Entrenamiento finalizado",
+                            accion: () => {
+                                _miPais.Milicia.PoderFuego += 0.2f;
+                                rtbNews.AppendText("[MIL] Entrenamiento completado. Poder de fuego +0.2\n");
+                            },
+                            ciclico: false,
+                            intervalo: 0
+                        ));
+
+                        rtbNews.AppendText("[MIL] Entrenamiento iniciado. Finalizará en 10 ticks.\n");
+                    }
+                }
+            });
+
+            // Decisiones de Política Exterior (Diplomacia)
+            listDecisiones.Items.Add(new DecisionItem
+            {
+                Nombre = "Ayuda Humanitaria a vecino ($1000)",
+                Tipo = "DIPLO",
+                Costo = 1000,
+                Accion = () => {
+                    if (_miPais.Economia.TesoroNacional >= 1000)
+                    {
+                        _miPais.Economia.TesoroNacional -= 1000;
+                        // Aquí podrías mejorar relaciones con otros países
+                        rtbNews.AppendText("[DIPLO] Ayuda humanitaria enviada. Reputación mejorada.\n");
+                    }
+                }
+            });
+        }
+
+        private void InicializarPaisJugador()
+        {
+            // El país seleccionado en FormNewGame determina territorio inicial
+            string paisInicial = _partida.PaisSeleccionado; // Necesitas añadir esto a Partida
+
+            // Dar control al jugador de ese territorio específico
+            if (_partida.Mapa.Territorios.ContainsKey(paisInicial))
+            {
+                _partida.Mapa.Territorios[paisInicial].DuenoId = Partida.DuenoJugador;
+                _partida.Mapa.Territorios[paisInicial].Tropas = 10;
+
+                // Ajustar atributos iniciales según el país real
+                switch (paisInicial)
+                {
+                    case "BRA":
+                        _miPais.Poblacion.TotalHabitantes = 210000000;
+                        _miPais.Economia.Recursos["Petróleo"] = 50;
+                        break;
+                    case "ARG":
+                        _miPais.Poblacion.TotalHabitantes = 45000000;
+                        _miPais.Economia.Recursos["Agricultura"] = 200;
+                        break;
+                        // ... etc
+                }
+            }
+        }
+       
+
+        public class DecisionItem
+        {
+            public string Nombre { get; set; }
+            public string Tipo { get; set; }  // ECON, SOC, MIL, etc.
+            public Action Accion { get; set; } // Esto es la función que se ejecutará
+            public string Descripcion { get; set; }
+            public float Costo { get; set; }
+
+            public override string ToString() => $"[{Tipo}] {Nombre}";
         }
 
         private void ActualizarDashboard()
@@ -687,5 +850,34 @@ namespace MA3_Simulador
         {
             this.Close();
         }
+
+        private void btnAplicarDecision_MouseClick(object sender, MouseEventArgs e)
+        {
+            if (listDecisiones.SelectedItem == null)
+            {
+                MessageBox.Show("Selecciona una decisión primero");
+                return;
+            }
+
+            // Obtener la decisión seleccionada
+            DecisionItem decision = (DecisionItem)listDecisiones.SelectedItem;
+
+            // Ejecutar la acción
+            decision.Accion();
+
+            // Actualizar la interfaz para ver los cambios inmediatamente
+            ActualizarInterfaz();
+
+            // Opcional: remover la decisión si es de un solo uso, o mantenerla
+            // listDecisiones.Items.Remove(decision);
+        }
+
+        private void listDecisiones_SelectedIndexChanged(object sender, EventArgs e)
+        {
+
+        }
     }
+    
 }
+
+   

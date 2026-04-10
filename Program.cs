@@ -27,7 +27,7 @@ namespace MA3_Simulador
             bool previewMap = false;
             if (previewMap)
             {
-                var partida = new Models.Partida("PreviewPlayer", "Normal", 10);
+                var partida = new Models.Partida("PreviewPlayer", "Normal", 10, "MEX");
                 Application.Run(new FormMapa(partida: partida));
             }
             else
