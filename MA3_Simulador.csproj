@@ -52,8 +52,35 @@
     <Compile Include="Form1.Designer.cs">
       <DependentUpon>Form1.cs</DependentUpon>
     </Compile>
+    <Compile Include="FormEvent.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormEvent.Designer.cs" />
+    <Compile Include="FormGame.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormGame.Designer.cs">
+      <DependentUpon>FormGame.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormMainMenu.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormMainMenu.Designer.cs" />
+    <Compile Include="FormMapa.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormNewGame.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormNewGame.Designer.cs" />
+    <Compile Include="FormTurnSummary.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormTurnSummary.Designer.cs" />
+    <Compile Include="MapaMilitar\MapaLatam.cs" />
     <Compile Include="Models\EventoFuturo.cs" />
     <Compile Include="Models\Pais.cs" />
+    <Compile Include="Models\Partida.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">
@@ -80,6 +107,10 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Services\" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Properties\Mapa de Latinoamérica %28América Latina%29 - Mapa de América.jfif" />
+    <Content Include="Properties\Resources\map_latam.png" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
