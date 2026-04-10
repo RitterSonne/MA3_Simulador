@@ -1,6 +1,6 @@
 namespace MA3_Simulador
 {
-    partial class Form1
+    partial class FormGame
     {
         /// <summary>
         /// Variable del diseñador necesaria.
@@ -41,6 +41,12 @@ namespace MA3_Simulador
             this.listDecisiones = new System.Windows.Forms.ListBox();
             this.btnAvanzarTurno = new System.Windows.Forms.Button();
             this.btnVolverMenu = new System.Windows.Forms.Button();
+            this.gameTimer = new System.Windows.Forms.Timer(this.components);
+            this.listFEL = new System.Windows.Forms.ListBox();
+            this.ListadeEventoFuturos = new System.Windows.Forms.Label();
+            this.panelMenu.SuspendLayout();
+            this.panelDashboard.SuspendLayout();
+            this.SuspendLayout();
             // 
             // panelMenu
             // 
@@ -50,6 +56,7 @@ namespace MA3_Simulador
             this.panelMenu.Name = "panelMenu";
             this.panelMenu.Size = new System.Drawing.Size(800, 450);
             this.panelMenu.TabIndex = 0;
+            this.panelMenu.Visible = false;
             // 
             // btnNuevaPartida
             // 
@@ -75,6 +82,9 @@ namespace MA3_Simulador
             // 
             // panelDashboard
             // 
+            this.panelDashboard.Controls.Add(this.ListadeEventoFuturos);
+            this.panelDashboard.Controls.Add(this.listFEL);
+            this.panelDashboard.Controls.Add(this.panelMenu);
             this.panelDashboard.Controls.Add(this.lblPais);
             this.panelDashboard.Controls.Add(this.lblTesoro);
             this.panelDashboard.Controls.Add(this.lblPoblacion);
@@ -95,7 +105,7 @@ namespace MA3_Simulador
             this.lblPais.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold);
             this.lblPais.Location = new System.Drawing.Point(30, 30);
             this.lblPais.Name = "lblPais";
-            this.lblPais.Size = new System.Drawing.Size(90, 21);
+            this.lblPais.Size = new System.Drawing.Size(67, 21);
             this.lblPais.TabIndex = 0;
             this.lblPais.Text = "País: ---";
             // 
@@ -105,7 +115,7 @@ namespace MA3_Simulador
             this.lblTesoro.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.lblTesoro.Location = new System.Drawing.Point(30, 70);
             this.lblTesoro.Name = "lblTesoro";
-            this.lblTesoro.Size = new System.Drawing.Size(80, 19);
+            this.lblTesoro.Size = new System.Drawing.Size(74, 19);
             this.lblTesoro.TabIndex = 1;
             this.lblTesoro.Text = "Tesoro: ---";
             // 
@@ -115,7 +125,7 @@ namespace MA3_Simulador
             this.lblPoblacion.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.lblPoblacion.Location = new System.Drawing.Point(30, 100);
             this.lblPoblacion.Name = "lblPoblacion";
-            this.lblPoblacion.Size = new System.Drawing.Size(104, 19);
+            this.lblPoblacion.Size = new System.Drawing.Size(92, 19);
             this.lblPoblacion.TabIndex = 2;
             this.lblPoblacion.Text = "Población: ---";
             // 
@@ -125,7 +135,7 @@ namespace MA3_Simulador
             this.lblFelicidad.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.lblFelicidad.Location = new System.Drawing.Point(30, 130);
             this.lblFelicidad.Name = "lblFelicidad";
-            this.lblFelicidad.Size = new System.Drawing.Size(98, 19);
+            this.lblFelicidad.Size = new System.Drawing.Size(86, 19);
             this.lblFelicidad.TabIndex = 3;
             this.lblFelicidad.Text = "Felicidad: ---";
             // 
@@ -135,7 +145,7 @@ namespace MA3_Simulador
             this.lblProduccion.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.lblProduccion.Location = new System.Drawing.Point(30, 160);
             this.lblProduccion.Name = "lblProduccion";
-            this.lblProduccion.Size = new System.Drawing.Size(154, 19);
+            this.lblProduccion.Size = new System.Drawing.Size(102, 19);
             this.lblProduccion.TabIndex = 4;
             this.lblProduccion.Text = "Producción: ---";
             // 
@@ -171,17 +181,40 @@ namespace MA3_Simulador
             this.btnVolverMenu.UseVisualStyleBackColor = true;
             this.btnVolverMenu.Click += new System.EventHandler(this.btnVolverMenu_Click);
             // 
-            // Form1
+            // gameTimer
             // 
+            this.gameTimer.Interval = 1000;
+            // 
+            // listFEL
+            // 
+            this.listFEL.FormattingEnabled = true;
+            this.listFEL.Location = new System.Drawing.Point(34, 350);
+            this.listFEL.Name = "listFEL";
+            this.listFEL.Size = new System.Drawing.Size(258, 30);
+            this.listFEL.TabIndex = 8;
+            // 
+            // ListadeEventoFuturos
+            // 
+            this.ListadeEventoFuturos.AutoSize = true;
+            this.ListadeEventoFuturos.Location = new System.Drawing.Point(31, 334);
+            this.ListadeEventoFuturos.Name = "ListadeEventoFuturos";
+            this.ListadeEventoFuturos.Size = new System.Drawing.Size(120, 13);
+            this.ListadeEventoFuturos.TabIndex = 9;
+            this.ListadeEventoFuturos.Text = "Lista de eventos futuros";
+            // 
+            // FormGame
+            // 
+            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(800, 450);
-            this.Controls.Add(this.panelMenu);
             this.Controls.Add(this.panelDashboard);
-            this.Name = "Form1";
+            this.Name = "FormGame";
             this.Text = "MA-President Simulator";
             this.panelMenu.ResumeLayout(false);
             this.panelDashboard.ResumeLayout(false);
             this.panelDashboard.PerformLayout();
+            this.ResumeLayout(false);
+
         }
 
         #endregion
@@ -199,6 +232,45 @@ namespace MA3_Simulador
         private System.Windows.Forms.ListBox listDecisiones;
         private System.Windows.Forms.Button btnAvanzarTurno;
         private System.Windows.Forms.Button btnVolverMenu;
+
+        // Additional controls referenced by FormGame.cs (declare here so partial class compiles)
+        private System.Windows.Forms.TableLayoutPanel tblMapa;
+        private System.Windows.Forms.ListBox lstResumenMapa;
+        private System.Windows.Forms.Label lblPlayerTerritories;
+        private System.Windows.Forms.Label lblPlayerTroops;
+        private System.Windows.Forms.PictureBox picMapaMain;
+        private System.Windows.Forms.SplitContainer splitMain;
+        private System.Windows.Forms.SplitContainer splitRight;
+        private System.Windows.Forms.SplitContainer splitCenter;
+        private System.Windows.Forms.ToolStripStatusLabel stsLastAction;
+        private System.Windows.Forms.RichTextBox rtbNews;
+        private System.Windows.Forms.TextBox txtPolicyDetails;
+        private System.Windows.Forms.TabControl tabPolicies;
+        private System.Windows.Forms.DataGridView gridEconomyPolicies;
+        private System.Windows.Forms.DataGridView gridSocialPolicies;
+        private System.Windows.Forms.DataGridView gridSecurityPolicies;
+        private System.Windows.Forms.DataGridView gridForeignPolicies;
+        private System.Windows.Forms.Label lblTurnDate;
+        private System.Windows.Forms.Label lblApproval;
+        private System.Windows.Forms.Label lblBudget;
+        private System.Windows.Forms.Label lblPoliticalCapital;
+        private System.Windows.Forms.ProgressBar pbInflation;
+        private System.Windows.Forms.Label lblInflationValue;
+        private System.Windows.Forms.ProgressBar pbUnemployment;
+        private System.Windows.Forms.Label lblUnemploymentValue;
+        private System.Windows.Forms.ProgressBar pbGDP;
+        private System.Windows.Forms.Label lblGDPValue;
+        private System.Windows.Forms.ProgressBar pbDebt;
+        private System.Windows.Forms.Label lblDebtValue;
+        private System.Windows.Forms.ProgressBar pbSecurity;
+        private System.Windows.Forms.Label lblSecurityValue;
+        private System.Windows.Forms.ProgressBar pbStability;
+        private System.Windows.Forms.Label lblStabilityValue;
+        private System.Windows.Forms.ListBox lstAlerts;
+        private System.Windows.Forms.ToolStripStatusLabel stsGameState;
+        private System.Windows.Forms.Timer gameTimer;
+        private System.Windows.Forms.Label ListadeEventoFuturos;
+        private System.Windows.Forms.ListBox listFEL;
     }
 }
 

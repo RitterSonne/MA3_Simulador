@@ -1,6 +1,8 @@
-using System;
-using System.Windows.Forms;
 using MA3_Simulador.Models;
+using MA3_Simulador.Simulacion;
+using System;
+using System.Linq;
+using System.Windows.Forms;
 
 namespace MA3_Simulador
 {
@@ -12,11 +14,16 @@ namespace MA3_Simulador
         private string _difficulty;
         private readonly Partida _partida;
         private Random _rnd = new Random();
+        private MotorEventos _motor;
+        private Models.Pais _miPais;
+
 
         public FormGame(Partida partida)
         {
             InitializeComponent();
             _partida = partida ?? throw new ArgumentNullException(nameof(partida));
+            _miPais = new Models.Pais(_partida.NombreJugador);
+            _motor = new MotorEventos();
             _playerName = _partida.NombreJugador;
             _difficulty = _partida.Dificultad;
             _totalTurns = _partida.TurnosMaximos;
@@ -26,8 +33,8 @@ namespace MA3_Simulador
             _hoveredTerritorioId = null;
             _selectedTerritorioId = null;
             _dragging = false;
-            // ToolTip is not created by the designer in this project; create it here.
-            toolTip1 = new ToolTip();
+            // ToolTip is not created by the designer in this project; create it here if missing.
+            if (toolTip1 == null) toolTip1 = new ToolTip();
         }
 
         // Interactive map state
@@ -69,21 +76,200 @@ namespace MA3_Simulador
 
         private void FormGame_Load(object sender, EventArgs e)
         {
-            // Adjust splitters safely after the form has layouted and sizes are available.
-            // First adjust the outer splitter, then the inner one. Make the map area larger
-            // so the central map occupies more space while details remain on the sides.
-            SetSafeSplitterDistance(this.splitMain, 0.18);   // smaller left indicators column
-            SetSafeSplitterDistance(this.splitRight, 0.62);  // keep right area for policies/news
-            // splitCenter is nested in splitRight.Panel1; adjust after the outer splitters.
-            // Give the map ~65% of the center area so it is the visual focus.
-            SetSafeSplitterDistance(this.splitCenter, 0.70);
+            if (this.panelMenu != null) this.panelMenu.Visible = false;
+            if (this.panelDashboard != null) this.panelDashboard.Visible = true;
 
+            // 2. Llenar el recuadro blanco manualmente para que no esté vacío
+            if (this.listDecisiones != null)
+            {
+                listDecisiones.Items.Clear();
+                listDecisiones.Items.Add(" Subir impuestos corporativos");
+                listDecisiones.Items.Add(" Aumentar presupuesto de salud");
+                listDecisiones.Items.Add(" Reducir el gasto militar");
+                listDecisiones.Items.Add(" Promover exportaciones agrícolas");
+            }
+
+            _miPais = new Models.Pais(_partida.NombreJugador);
+            _motor = new MotorEventos();
+
+            _motor.PlanificarEvento(new EventoSimulacion(
+        tiempo: 30,
+        prioridad: 1,
+        tipo: "ECON",
+        nombre: "Recaudación Mensual",
+        accion: EventoActualizacionEconomica, // Llamamos a la lógica
+        ciclico: true,
+        intervalo: 30
+    ));
+
+            _motor.PlanificarEvento(new EventoSimulacion(
+       tiempo: 10,
+       prioridad: 5,
+       tipo: "CRISIS",
+       nombre: "Evaluar Desastres Aleatorios",
+       accion: GenerarEventoAleatorio,
+       ciclico: true,
+       intervalo: 10
+   ));
+
+            // Arrancar el reloj de simulación
+            gameTimer.Tick += GameTimer_Tick;
+            gameTimer.Start();
+
+            // 3. ¡Truco! Crear un botón por código para abrir tu Mapa Militar
+            Button btnAbrirMapa = new Button();
+            btnAbrirMapa.Text = " Abrir Mapa Militar";
+            btnAbrirMapa.Location = new System.Drawing.Point(30, 200); // Lo ponemos debajo de los textos
+            btnAbrirMapa.Size = new System.Drawing.Size(200, 40);
+            btnAbrirMapa.Font = new System.Drawing.Font("Segoe UI", 12F);
+            btnAbrirMapa.Click += btnMapa_Click; // Conectamos con el evento que ya tienes programado
+
+            Button btnAbrirEvento = new Button();
+            btnAbrirEvento.Text = " Ver Evento Aleatorio";
+            btnAbrirEvento.Location = new System.Drawing.Point(30, 260); // Debajo del mapa
+            btnAbrirEvento.Size = new System.Drawing.Size(250, 40);
+            btnAbrirEvento.Font = new System.Drawing.Font("Segoe UI", 12F);
+            btnAbrirEvento.Click += btnOpenCurrentEvent_Click;
+
+            // Lo añadimos a la pantalla
+            if (this.panelDashboard != null)
+            {
+                this.panelDashboard.Controls.Add(btnAbrirMapa);
+                this.panelDashboard.Controls.Add(btnAbrirEvento);
+            }
+
+            // Tus funciones originales
             CargarDecisionesDummy();
             ActualizarDashboard();
-            // Refresh map area and summary
             RefrescarEstadoMapa();
         }
 
+
+        private void GameTimer_Tick(object sender, EventArgs e)
+        {
+            if (!_motor.JuegoActivo) return;
+
+            var eventoEjecutado = _motor.SiguienteTick();
+
+            // Verificar condiciones de derrota (PDF pág 20)
+            if (_miPais.IndiceEstabilidad <= 0)
+            {
+                MessageBox.Show("GOLPE DE ESTADO - Fin de la partida");
+                _motor.JuegoActivo = false;
+                gameTimer.Stop();
+                return;
+            }
+
+            if (_miPais.Economia.TesoroNacional < -1000000)
+            {
+                MessageBox.Show("BANCARROTA NACIONAL - El país ha colapsado");
+                _motor.JuegoActivo = false;
+                gameTimer.Stop();
+                return;
+            }
+
+            ActualizarInterfaz();
+        }
+
+        private void EventoActualizacionEconomica()
+        {
+            // 1. Ingresos
+            float ingresos = _miPais.Poblacion.TotalHabitantes * _miPais.Economia.TasaImpuestos;
+
+            // 2. Gastos
+            float gastos = _miPais.Milicia.CantidadTropas * _miPais.Milicia.CostoMantenimiento;
+
+            // 3. Actualizar Tesoro
+            _miPais.Economia.TesoroNacional += (ingresos - gastos);
+
+            // 4. EFECTOS CAUSALES (Diagrama página 8)
+            if (_miPais.Economia.TesoroNacional < 0)
+            {
+                // Quiebra afecta felicidad y estabilidad
+                _miPais.Poblacion.IndiceFelicidad -= 10f;
+                _miPais.IndiceEstabilidad -= 5f;
+
+                // Aumenta riesgo de revolución
+                if (_miPais.IndiceEstabilidad < 20)
+                {
+                    rtbNews.AppendText("¡ADVERTENCIA! Riesgo de revolución alto.\n");
+                }
+            }
+
+            // Felicidad afecta productividad (retroalimentación)
+            if (_miPais.Poblacion.IndiceFelicidad < 30)
+            {
+                _miPais.Economia.Pib *= 0.95f; // Caída de producción
+            }
+        }
+
+        // En FormGame.cs
+        private void CambiarVelocidad(float factor)
+        {
+            // 1.0 = normal (1000ms), 2.0 = rápido (500ms), 0.5 = lento (2000ms)
+            gameTimer.Interval = (int)(1000 / factor);
+        }
+        private void GenerarEventoAleatorio()
+        {
+            Random rnd = new Random();
+            int r = rnd.Next(0, 100);
+
+            // Lógica estocástica del PDF página 17
+            float probPandemia = 5 + (100 - _miPais.Poblacion.NivelSalud) * 0.2f;
+            float probGolpe = _miPais.IndiceEstabilidad < 20 ? 30 : 5; // Mayor riesgo si estabilidad baja
+
+            if (r < probPandemia && _miPais.Poblacion.NivelSalud < 40)
+            {
+                rtbNews.AppendText("¡ALERTA! Pandemia detectada.\n");
+                _miPais.Poblacion.IndiceFelicidad -= 20;
+                _miPais.Economia.TesoroNacional -= 5000;
+
+                // Programar fin de pandemia (PDF pág 17)
+                _motor.PlanificarEvento(new EventoSimulacion(
+                    tiempo: _motor.RelojSimulacion + 60, // 2 meses después
+                    prioridad: 1,
+                    tipo: "CRISIS_END",
+                    nombre: "Fin de Pandemia",
+                    accion: () => { /* restaurar valores */ },
+                    ciclico: false,
+                    intervalo: 0
+                ));
+            }
+            else if (_miPais.IndiceEstabilidad <= 0 && r < 50)
+            {
+                // Golpe de Estado (PDF pág 20)
+                MessageBox.Show("GOLPE DE ESTADO - Fin de la partida");
+                _motor.JuegoActivo = false;
+            }
+        }
+
+        private void ActualizarInterfaz()
+        {
+            // Protección contra null - el timer puede dispararse antes del Load
+            if (_motor == null || _miPais == null) return;
+
+            if (lblTurnDate != null)
+                lblTurnDate.Text = $"Tick de reloj: {_motor.RelojSimulacion}";
+
+            if (lblTesoro != null)
+                lblTesoro.Text = $"Tesoro: ${_miPais.Economia.TesoroNacional:N0}";
+
+            if (lblPoblacion != null)
+                lblPoblacion.Text = $"Población: {_miPais.Poblacion.TotalHabitantes:N0}";
+
+            if (lblFelicidad != null)
+                lblFelicidad.Text = $"Felicidad: {_miPais.Poblacion.IndiceFelicidad}%";
+
+            // Actualizar FEL (Lista de Eventos Futuros)
+            if (listFEL != null && _motor != null)
+            {
+                listFEL.Items.Clear();
+                foreach (var ev in _motor.ObtenerFEL().Take(5))
+                {
+                    listFEL.Items.Add($"T:{ev.TiempoEjecucion} | {ev.TipoEvento}: {ev.NombreEvento}");
+                }
+            }
+        }
         private void picMapaMain_Paint(object sender, PaintEventArgs e)
         {
             try
@@ -352,8 +538,8 @@ namespace MA3_Simulador
             string policyName = GetSelectedPolicyName();
             if (!string.IsNullOrEmpty(policyName))
             {
-                rtbNews.AppendText($"Aplicada decisión: {policyName}\n");
-                stsLastAction.Text = $"Aplicada decisión: {policyName}";
+                if (rtbNews != null) rtbNews.AppendText($"Aplicada decisión: {policyName}\n");
+                if (stsLastAction != null) stsLastAction.Text = $"Aplicada decisión: {policyName}";
             }
         }
 
@@ -369,8 +555,8 @@ namespace MA3_Simulador
                 if (evt.ShowDialog(this) == DialogResult.OK)
                 {
                     var choice = evt.SelectedChoice ?? "(sin elección)";
-                    rtbNews.AppendText($"Evento resuelto: opción elegida {choice}\n");
-                    stsLastAction.Text = $"Evento: elección {choice}";
+                    if (rtbNews != null) rtbNews.AppendText($"Evento resuelto: opción elegida {choice}\n");
+                    if (stsLastAction != null) stsLastAction.Text = $"Evento: elección {choice}";
                 }
             }
         }
@@ -381,14 +567,21 @@ namespace MA3_Simulador
             if (grid != null && grid.SelectedRows.Count > 0)
             {
                 var row = grid.SelectedRows[0];
-                txtPolicyDetails.Text = $"Decisión: {row.Cells["colName"].Value}\r\nCoste: {row.Cells["colCost"].Value}\r\nImpacto: {row.Cells["colImpact"].Value}\r\nDescripción: {row.Cells["colDescription"].Value}";
+                if (txtPolicyDetails != null)
+                {
+                    var name = row.Cells["colName"].Value;
+                    var cost = row.Cells["colCost"].Value;
+                    var impact = row.Cells["colImpact"].Value;
+                    var desc = row.Cells["colDescription"].Value;
+                    txtPolicyDetails.Text = "Decisión: " + name + "\r\nCoste: " + cost + "\r\nImpacto: " + impact + "\r\nDescripción: " + desc;
+                }
             }
         }
 
         private string GetSelectedPolicyName()
         {
             DataGridView grid = null;
-            switch (tabPolicies.SelectedTab.Name)
+            switch (tabPolicies?.SelectedTab?.Name)
             {
                 case "tabEconomy": grid = gridEconomyPolicies; break;
                 case "tabSocial": grid = gridSocialPolicies; break;
@@ -412,54 +605,87 @@ namespace MA3_Simulador
                 var colDescription = new DataGridViewTextBoxColumn { Name = "colDescription", HeaderText = "Descripción", Visible = false };
                 grid.Columns.AddRange(colName, colCost, colImpact, colDescription);
             }
-            SetupGrid(gridEconomyPolicies);
-            SetupGrid(gridSocialPolicies);
-            SetupGrid(gridSecurityPolicies);
-            SetupGrid(gridForeignPolicies);
+            if (gridEconomyPolicies != null) SetupGrid(gridEconomyPolicies);
+            if (gridSocialPolicies != null) SetupGrid(gridSocialPolicies);
+            if (gridSecurityPolicies != null) SetupGrid(gridSecurityPolicies);
+            if (gridForeignPolicies != null) SetupGrid(gridForeignPolicies);
 
             // Dummy data
             for (int i = 1; i <= 10; i++)
             {
-                gridEconomyPolicies.Rows.Add($"EcoPol {i}", 100 * i, $"Impacto {i}", $"Descripción economía {i}");
-                gridSocialPolicies.Rows.Add($"SocPol {i}", 80 * i, $"Impacto {i}", $"Descripción social {i}");
-                gridSecurityPolicies.Rows.Add($"SegPol {i}", 90 * i, $"Impacto {i}", $"Descripción seguridad {i}");
-                gridForeignPolicies.Rows.Add($"ExtPol {i}", 70 * i, $"Impacto {i}", $"Descripción exterior {i}");
+                gridEconomyPolicies?.Rows.Add($"EcoPol {i}", 100 * i, $"Impacto {i}", $"Descripción economía {i}");
+                gridSocialPolicies?.Rows.Add($"SocPol {i}", 80 * i, $"Impacto {i}", $"Descripción social {i}");
+                gridSecurityPolicies?.Rows.Add($"SegPol {i}", 90 * i, $"Impacto {i}", $"Descripción seguridad {i}");
+                gridForeignPolicies?.Rows.Add($"ExtPol {i}", 70 * i, $"Impacto {i}", $"Descripción exterior {i}");
             }
 
             // Asignar eventos de selección
-            gridEconomyPolicies.SelectionChanged += gridPolicies_SelectionChanged;
-            gridSocialPolicies.SelectionChanged += gridPolicies_SelectionChanged;
-            gridSecurityPolicies.SelectionChanged += gridPolicies_SelectionChanged;
-            gridForeignPolicies.SelectionChanged += gridPolicies_SelectionChanged;
+            if (gridEconomyPolicies != null) gridEconomyPolicies.SelectionChanged += gridPolicies_SelectionChanged;
+            if (gridSocialPolicies != null) gridSocialPolicies.SelectionChanged += gridPolicies_SelectionChanged;
+            if (gridSecurityPolicies != null) gridSecurityPolicies.SelectionChanged += gridPolicies_SelectionChanged;
+            if (gridForeignPolicies != null) gridForeignPolicies.SelectionChanged += gridPolicies_SelectionChanged;
         }
 
         private void ActualizarDashboard()
         {
-            lblTurnDate.Text = $"Turno {_currentTurn} / Ene 2026";
-            lblApproval.Text = $"Aprobación: {_rnd.Next(30, 70)}%";
-            lblBudget.Text = $"Presupuesto: {_rnd.Next(500, 5000)}";
-            lblPoliticalCapital.Text = $"Capital político: {_rnd.Next(5, 20)}";
+            if (lblTurnDate != null) lblTurnDate.Text = $"Turno {_currentTurn} / Ene 2026";
+            if (lblApproval != null) lblApproval.Text = $"Aprobación: {_rnd.Next(30, 70)}%";
+            if (lblBudget != null) lblBudget.Text = $"Presupuesto: {_rnd.Next(500, 5000)}";
+            if (lblPoliticalCapital != null) lblPoliticalCapital.Text = $"Capital político: {_rnd.Next(5, 20)}";
 
-            pbInflation.Value = _rnd.Next(0, 101);
-            lblInflationValue.Text = pbInflation.Value.ToString();
-            pbUnemployment.Value = _rnd.Next(0, 101);
-            lblUnemploymentValue.Text = pbUnemployment.Value.ToString();
-            pbGDP.Value = _rnd.Next(0, 101);
-            lblGDPValue.Text = pbGDP.Value.ToString();
-            pbDebt.Value = _rnd.Next(0, 101);
-            lblDebtValue.Text = pbDebt.Value.ToString();
-            pbSecurity.Value = _rnd.Next(0, 101);
-            lblSecurityValue.Text = pbSecurity.Value.ToString();
-            pbStability.Value = _rnd.Next(0, 101);
-            lblStabilityValue.Text = pbStability.Value.ToString();
+            if (pbInflation != null) { pbInflation.Value = _rnd.Next(0, 101); if (lblInflationValue != null) lblInflationValue.Text = pbInflation.Value.ToString(); }
+            if (pbUnemployment != null) { pbUnemployment.Value = _rnd.Next(0, 101); if (lblUnemploymentValue != null) lblUnemploymentValue.Text = pbUnemployment.Value.ToString(); }
+            if (pbGDP != null) { pbGDP.Value = _rnd.Next(0, 101); if (lblGDPValue != null) lblGDPValue.Text = pbGDP.Value.ToString(); }
+            if (pbDebt != null) { pbDebt.Value = _rnd.Next(0, 101); if (lblDebtValue != null) lblDebtValue.Text = pbDebt.Value.ToString(); }
+            if (pbSecurity != null) { pbSecurity.Value = _rnd.Next(0, 101); if (lblSecurityValue != null) lblSecurityValue.Text = pbSecurity.Value.ToString(); }
+            if (pbStability != null) { pbStability.Value = _rnd.Next(0, 101); if (lblStabilityValue != null) lblStabilityValue.Text = pbStability.Value.ToString(); }
 
-            lstAlerts.Items.Clear();
-            lstAlerts.Items.Add("Inflación alta");
-            lstAlerts.Items.Add("Huelgas en sector público");
-            lstAlerts.Items.Add("Protestas estudiantiles");
+            if (lstAlerts != null)
+            {
+                lstAlerts.Items.Clear();
+                lstAlerts.Items.Add("Inflación alta");
+                lstAlerts.Items.Add("Huelgas en sector público");
+                lstAlerts.Items.Add("Protestas estudiantiles");
+            }
 
-            stsGameState.Text = "Estado: Estable";
-            stsLastAction.Text = "Listo";
+            if (stsGameState != null) stsGameState.Text = "Estado: Estable";
+            if (stsLastAction != null) stsLastAction.Text = "Listo";
+
+            if (_partida != null)
+            {
+                if (lblPais != null) lblPais.Text = $"Presidente: {_partida.NombreJugador}";
+                if (lblTesoro != null) lblTesoro.Text = $"Dificultad: {_partida.Dificultad}";
+                if (lblPoblacion != null) lblPoblacion.Text = $"Turno: {_currentTurn} / {_partida.TurnosMaximos}";
+                if (lblFelicidad != null) lblFelicidad.Text = "Estado: Jugando";
+            }
+        }
+
+        // Designer event handlers referenced in Designer file (stubs to satisfy compilation)
+        private void btnNuevaPartida_Click(object sender, EventArgs e)
+        {
+            // Open new game dialog
+            using (var ng = new FormNewGame())
+            {
+                if (ng.ShowDialog(this) == DialogResult.OK)
+                {
+                    // no-op for now
+                }
+            }
+        }
+
+        private void btnSalir_Click(object sender, EventArgs e)
+        {
+            Application.Exit();
+        }
+
+        private void btnAvanzarTurno_Click(object sender, EventArgs e)
+        {
+            btnNextTurn_Click(sender, e);
+        }
+
+        private void btnVolverMenu_Click(object sender, EventArgs e)
+        {
+            this.Close();
         }
     }
 }
