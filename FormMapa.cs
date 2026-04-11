@@ -350,22 +350,52 @@ namespace MA3_Simulador
             lblOrigenInfo.Text = $"{t.Nombre}\nDueño: {t.DuenoId}\nTropas: {t.Tropas}";
         }
 
+        // En FormMapa.cs - Modifica BtnMover_Click o crea método separado
+
         private void BtnMover_Click(object sender, EventArgs e)
         {
             var ori = cboOrigen.SelectedItem as ComboItem;
             var dst = cboDestino.SelectedItem as ComboItem;
             if (ori == null || dst == null) return;
+
             int cantidad = (int)nudCantidad.Value;
 
-            var err = _partida.EncolarOrden(ori.Id, dst.Id, cantidad);
-            if (err != null)
+            
+            var territorioDestino = mapa.Territorios[dst.Id];
+            bool esAtaque = territorioDestino.DuenoId != Models.Partida.DuenoJugador;
+
+            if (esAtaque)
             {
-                rtbLog.AppendText(err + "\n");
-                return;
+               
+                var resultado = _partida.ResolverBatalla(ori.Id, dst.Id, cantidad);
+
+           
+                rtbLog.AppendText($"[BATALLA] {resultado.Mensaje}\n");
+
+                if (resultado.Victoria && resultado.ConquistaRealizada)
+                {
+                    rtbLog.AppendText($"[CONQUISTA] ¡{territorioDestino.Nombre} ahora es tuyo!\n");
+                   
+                }
+                else if (!resultado.Victoria)
+                {
+                    rtbLog.AppendText($"[DERROTA] Retirada forzada. Estabilidad política afectada.\n");
+                }
+            }
+            else
+            {
+               
+                var err = _partida.EncolarOrden(ori.Id, dst.Id, cantidad);
+                if (err != null)
+                {
+                    rtbLog.AppendText($"[ERROR] {err}\n");
+                    return;
+                }
+                rtbLog.AppendText($"[MOVIMIENTO] {ori.Name} → {dst.Name} ({cantidad} tropas)\n");
             }
 
-            rtbLog.AppendText($"Orden encolada: {ori.Name} -> {dst.Name} ({cantidad})\n");
             RefreshOrdenesList();
+            picMapa.Invalidate(); 
         }
 
         private void RefreshOrdenesList()

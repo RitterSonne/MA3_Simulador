@@ -78,6 +78,7 @@
     </Compile>
     <Compile Include="FormTurnSummary.Designer.cs" />
     <Compile Include="MapaMilitar\MapaLatam.cs" />
+    <Compile Include="Models\DatosPais.cs" />
     <Compile Include="Models\EconomyManager.cs" />
     <Compile Include="Models\Edificio.cs" />
     <Compile Include="Models\EventoFuturo.cs" />
