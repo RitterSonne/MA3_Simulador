@@ -2,15 +2,10 @@ namespace MA3_Simulador
 {
     partial class FormGame
     {
-        /// <summary>
-        /// Variable del diseñador necesaria.
-        /// </summary>
+       
         private System.ComponentModel.IContainer components = null;
 
-        /// <summary>
-        /// Limpiar los recursos que se estén usando.
-        /// </summary>
-        /// <param name="disposing">true si los recursos administrados se deben desechar; false en caso contrario.</param>
+       
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -22,10 +17,7 @@ namespace MA3_Simulador
 
         #region Código generado por el Diseñador de Windows Forms
 
-        /// <summary>
-        /// Método necesario para admitir el Diseñador. No se puede modificar
-        /// el contenido de este método con el editor de código.
-        /// </summary>
+       
         private void InitializeComponent()
         {
             this.components = new System.ComponentModel.Container();
@@ -53,7 +45,7 @@ namespace MA3_Simulador
             // 
             this.panelMenu.Controls.Add(this.btnNuevaPartida);
             this.panelMenu.Controls.Add(this.btnSalir);
-            this.panelMenu.Location = new System.Drawing.Point(648, 79);
+            this.panelMenu.Location = new System.Drawing.Point(3, 3);
             this.panelMenu.Name = "panelMenu";
             this.panelMenu.Size = new System.Drawing.Size(800, 450);
             this.panelMenu.TabIndex = 0;
@@ -232,7 +224,7 @@ namespace MA3_Simulador
 
         #endregion
 
-        // Controles agregados manualmente
+      
         private System.Windows.Forms.Panel panelMenu;
         private System.Windows.Forms.Button btnNuevaPartida;
         private System.Windows.Forms.Button btnSalir;
@@ -246,7 +238,7 @@ namespace MA3_Simulador
         private System.Windows.Forms.Button btnAvanzarTurno;
         private System.Windows.Forms.Button btnVolverMenu;
 
-        // Additional controls referenced by FormGame.cs (declare here so partial class compiles)
+       
         private System.Windows.Forms.TableLayoutPanel tblMapa;
         private System.Windows.Forms.ListBox lstResumenMapa;
         private System.Windows.Forms.Label lblPlayerTerritories;

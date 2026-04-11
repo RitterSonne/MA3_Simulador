@@ -11,6 +11,6 @@ namespace MA3_Simulador.Models
     {
         public string Nombre { get; set; }
         public DateTime TiempoEjecucion { get; set; }
-        public Action Accion { get; set; } // Lógica que se ejecutará al cumplirse el tiempo
+        public Action Accion { get; set; } 
     }
 }

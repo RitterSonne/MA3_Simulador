@@ -29,10 +29,10 @@ namespace MA3_Simulador
             string playerName = txtPlayerName.Text.Trim();
             string difficulty = cmbDifficulty.SelectedItem?.ToString() ?? "Normal";
             int totalTurns = (int)nudTurns.Value;
-            // Create shared game state (Partida) and pass it to the game form
+           
             var partida = new Models.Partida(playerName, difficulty, totalTurns, paisSeleccionado);
             var formGame = new FormGame(partida);
-            // Show the game form owned by the main menu so returning to menu works when the game closes
+         
             var ownerWindow = this.Owner as IWin32Window;
             if (ownerWindow != null)
                 formGame.Show(ownerWindow);

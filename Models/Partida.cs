@@ -36,8 +36,7 @@ namespace MA3_Simulador.Models
             TurnosMaximos = turnosMaximos;
             TurnoActual = 1;
             Mapa = new MapaLatam();
-            // For MVP, assign the player some starting territory troops
-            // e.g., give player control of a sample territory
+            
             if (Mapa.Territorios.ContainsKey("MEX"))
             {
                 Mapa.Territorios["MEX"].DuenoId = DuenoJugador;
@@ -48,7 +47,7 @@ namespace MA3_Simulador.Models
             Mapa = new MapaLatam();
         }
 
-        // Encola una orden; devuelve null si OK o mensaje de error
+
         public string EncolarOrden(string origenId, string destinoId, int tropas)
         {
             if (_ordenesPendientes.Count >= MaxOrdenesMilitaresPorTurno)
@@ -73,8 +72,7 @@ namespace MA3_Simulador.Models
             _ordenesPendientes.Clear();
         }
 
-        // Aplica todas las órdenes en FIFO, añade refuerzos y avanza el turno.
-        // Devuelve log de acciones realizadas.
+       
         public List<string> AplicarFinDeTurno()
         {
             var log = new List<string>();
@@ -104,10 +102,10 @@ namespace MA3_Simulador.Models
                 }
             }
 
-            // Limpiar órdenes
+           
             _ordenesPendientes.Clear();
 
-            // Refuerzos por territorio del jugador
+           
             int totalRefuerzos = 0;
             foreach (var t in Mapa.Territorios.Values.Where(t => t.DuenoId == DuenoJugador))
             {
@@ -117,7 +115,7 @@ namespace MA3_Simulador.Models
             if (totalRefuerzos > 0)
                 log.Add($"Refuerzos: +{totalRefuerzos} tropas repartidas entre territorios del jugador.");
 
-            // Avanzar turno
+        
             TurnoActual++;
 
             return log;

@@ -4,11 +4,11 @@ namespace MA3_Simulador.Simulacion
 {
     public class EventoSimulacion
     {
-        public int TiempoEjecucion { get; set; } // En "ticks" o días
-        public int Prioridad { get; set; }       // 1 es más urgente que 5
-        public string TipoEvento { get; set; }   // ECON, MIL, SOC, CRISIS
+        public int TiempoEjecucion { get; set; } 
+        public int Prioridad { get; set; }      
+        public string TipoEvento { get; set; }   
         public string NombreEvento { get; set; }
-        public Action AccionLogica { get; set; } // La función que se ejecutará
+        public Action AccionLogica { get; set; } 
         public bool EsCiclico { get; set; }
         public int IntervaloCiclo { get; set; }
 
