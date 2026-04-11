@@ -29,7 +29,16 @@ namespace MA3_Simulador
             InitializeComponent();
             _partida = partida ?? throw new ArgumentNullException(nameof(partida));
             _miPais = new Models.Pais(_partida.NombreJugador);
-            _motor = new MotorEventos();
+
+            
+            if (_partida.PaisInicial != null)
+            {
+                AplicarDatosPaisAMiPais(_partida.PaisInicial);
+            }
+
+            // ... resto de inicialización ...
+        
+        _motor = new MotorEventos();
             _playerName = _partida.NombreJugador;
             _difficulty = _partida.Dificultad;
             _totalTurns = _partida.TurnosMaximos;
@@ -153,30 +162,58 @@ namespace MA3_Simulador
             RefrescarEstadoMapa();
         }
 
+        private void AplicarDatosPaisAMiPais(Models.DatosPais.InfoPais info)
+        {
+           
+            _miPais.Poblacion.TotalHabitantes = (int)(info.Poblacion / 100); 
+
+            
+            _miPais.IndiceEstabilidad = info.EstabilidadInicial;
+
+            
+            foreach (var recurso in info.RecursosIniciales)
+            {
+                if (_miPais.Economia.Recursos.ContainsKey(recurso.Key))
+                {
+                    _miPais.Economia.Recursos[recurso.Key] = (int)recurso.Value;
+                }
+                else
+                {
+                    _miPais.Economia.Recursos[recurso.Key] = (int)recurso.Value;
+                }
+            }
+
+           
+            _miPais.Economia.TesoroNacional = 10000 + info.RecursosIniciales.Sum(r => r.Value * 10);
+
+           
+            if (lblPais != null)
+                lblPais.Text = $"Presidente de {info.Nombre}";
+        }
 
         private void GameTimer_Tick(object sender, EventArgs e)
         {
             if (!_motor.JuegoActivo) return;
 
-            // Avanzar un tick en el motor
+            
             var eventoEjecutado = _motor.SiguienteTick();
 
             if (eventoEjecutado != null)
             {
                 rtbNews.AppendText($"[{_motor.RelojSimulacion}] {eventoEjecutado.NombreEvento}\n");
 
-                // Si es un evento de crisis grave, notificar con color
+              
                 if (eventoEjecutado.TipoEvento == "CRISIS")
                 {
-                    // Podrías cambiar el color del texto o hacer un beep
-                    Console.Beep(800, 200); // Sonido de alerta opcional
+                    
+                    Console.Beep(800, 200); 
                 }
             }
 
-            // Actualizar la interfaz visual
+           
             ActualizarInterfaz();
 
-            // VERIFICAR CONDICIONES DE FIN (NUEVO - al final de cada tick)
+            
             VerificarCondicionesFinJuego();
         }
 
@@ -197,7 +234,7 @@ namespace MA3_Simulador
                 if (recurso.Value > 100)
                 {
                     float excedente = recurso.Value * 0.1f;
-                    ingresosExportacion += excedente * _miPais.Economia.PreciosMercado[recurso.Key] * 0.5f; // 50% del precio de mercado (impuestos/costos)
+                    ingresosExportacion += excedente * _miPais.Economia.PreciosMercado[recurso.Key] * 0.5f; 
                     _miPais.Economia.Recursos[recurso.Key] -= (int)excedente;
                 }
             }
@@ -245,10 +282,10 @@ namespace MA3_Simulador
                 return;
             }
 
-            // 1. Descontar dinero inmediatamente
+            
             _miPais.Economia.TesoroNacional -= costo;
 
-            // 2. Crear edificio en estado "En construcción"
+          
             var edificio = new Edificio
             {
                 Nombre = $"{tipo} #{_miPais.Economia.Edificios.Count + 1}",
@@ -262,7 +299,7 @@ namespace MA3_Simulador
 
             _miPais.Economia.Edificios.Add(edificio);
 
-            // 3. PROGRAMAR EVENTO EN LA FEL (Esto es lo importante para la materia)
+          
             _motor.PlanificarEvento(new EventoSimulacion(
                 tiempo: _motor.RelojSimulacion + duracionTicks,
                 prioridad: 2,
@@ -281,7 +318,7 @@ namespace MA3_Simulador
         {
             edificio.Estado = "Activo";
 
-            // Aplicar beneficios según el tipo (PDF página 14 - diagrama de flujo)
+          
             switch (edificio.Tipo)
             {
                 case "Fabrica":
@@ -291,7 +328,7 @@ namespace MA3_Simulador
 
                 case "Hospital":
                     _miPais.Poblacion.NivelSalud += edificio.Beneficio;
-                    _miPais.Poblacion.IndiceFelicidad += 2; // Efecto secundario
+                    _miPais.Poblacion.IndiceFelicidad += 2; 
                     rtbNews.AppendText($"[CONST] {edificio.Nombre} completado. Nivel de salud +{edificio.Beneficio}\n");
                     break;
 
@@ -301,7 +338,7 @@ namespace MA3_Simulador
                     break;
 
                 case "Mina":
-                    // Las minas generan recursos periódicamente - podrías programar un evento cíclico aquí
+                  
                     _miPais.Economia.Recursos["Oro"] += (int)edificio.Beneficio;
                     rtbNews.AppendText($"[CONST] {edificio.Nombre} completada. Producción de oro activada\n");
                     break;
@@ -903,7 +940,7 @@ namespace MA3_Simulador
             {
                 Nombre = "Importar Uranio (20 unidades)",
                 Tipo = "COMERCIO",
-                Costo = (int)(_miPais.Economia.PreciosMercado["Uranio"] * 20 * 1.2f), // Costo con impuesto
+                Costo = (int)(_miPais.Economia.PreciosMercado["Uranio"] * 20 * 1.2f), 
                 Descripcion = "Comprar uranio para proyectos nucleares (muy caro)",
                 Accion = () => ComerciarRecurso("Uranio", 20, "comprar")
             });
@@ -917,8 +954,8 @@ namespace MA3_Simulador
                 Accion = () => {
                     _miPais.IndiceEstabilidad += 10;
                     _miPais.Poblacion.IndiceFelicidad -= 15;
-                    _miPais.Economia.CapacidadProduccion *= 0.9f; // Costo económico
-                    rtbNews.AppendText($"🚨 [EMERGENCIA] Estado de excepción declarado. Orden restaurado... por ahora.\n");
+                    _miPais.Economia.CapacidadProduccion *= 0.9f; 
+                    rtbNews.AppendText($" [EMERGENCIA] Estado de excepción declarado. Orden restaurado... por ahora.\n");
                 }
             });
 
@@ -940,17 +977,17 @@ namespace MA3_Simulador
                         _miPais.Economia.TesoroNacional -= 3000;
 
                         Random rnd = new Random();
-                        if (rnd.Next(0, 100) < 50) // 50% éxito
+                        if (rnd.Next(0, 100) < 50)
                         {
-                            // Cancelar huelga anticipadamente
+                           
                             _motor.CancelarCrisis("HUELGA_GENERAL");
                             _crisisActivas.Remove("HUELGA_GENERAL");
-                            _miPais.Economia.CapacidadProduccion *= 0.9f; // Recupera 90% de producción
-                            rtbNews.AppendText($"✊ [NEGOCIACIÓN] ¡Acuerdo alcanzado! Huelga terminada anticipadamente.\n");
+                            _miPais.Economia.CapacidadProduccion *= 0.9f; 
+                            rtbNews.AppendText($" [NEGOCIACIÓN] ¡Acuerdo alcanzado! Huelga terminada anticipadamente.\n");
                         }
                         else
                         {
-                            rtbNews.AppendText($"✊ [NEGOCIACIÓN] Sindicatos rechazan oferta. Huelga continúa.\n");
+                            rtbNews.AppendText($" [NEGOCIACIÓN] Sindicatos rechazan oferta. Huelga continúa.\n");
                         }
                     }
                 }
@@ -974,11 +1011,11 @@ namespace MA3_Simulador
                         _miPais.Economia.TesoroNacional -= 8000;
                         _miPais.Poblacion.NivelSalud += 15;
 
-                        // Programar fin anticipado de pandemia
+                       
                         _motor.CancelarCrisis("PANDEMIA");
                         _crisisActivas.Remove("PANDEMIA");
 
-                        rtbNews.AppendText($"🦠 [VACUNAS] Vacunación masiva. Pandemia controlada anticipadamente.\n");
+                        rtbNews.AppendText($" [VACUNAS] Vacunación masiva. Pandemia controlada anticipadamente.\n");
                         rtbNews.AppendText($"   Miles de vidas salvadas. Tu popularidad aumenta.\n");
                         _miPais.Poblacion.IndiceFelicidad += 10;
                     }
@@ -996,8 +1033,8 @@ namespace MA3_Simulador
                     {
                         _miPais.Economia.TesoroNacional -= 2000;
                         _miPais.NivelCorrupcion = Math.Max(0, _miPais.NivelCorrupcion - 20);
-                        _miPais.IndiceEstabilidad -= 5; // Costo político
-                        rtbNews.AppendText($"⚖️ [PURGA] Funcionarios corruptos encarcelados. Corrupción -20.\n");
+                        _miPais.IndiceEstabilidad -= 5;
+                        rtbNews.AppendText($" [PURGA] Funcionarios corruptos encarcelados. Corrupción -20.\n");
                     }
                 }
             });
@@ -1034,13 +1071,13 @@ namespace MA3_Simulador
 
         private void DispararCrisisAleatoria()
         {
-            // Solo evaluar crisis cada 10 ticks
+           
             if (_motor.RelojSimulacion % 10 != 0) return;
 
             Random rnd = new Random();
             int r = rnd.Next(0, 100);
 
-            // Probabilidades condicionales (PDF página 17 extendido)
+            
             float probPandemia = 5 + (100 - _miPais.Poblacion.NivelSalud) * 0.2f;
             float probTerremoto = 3;
             float probCrisisEconomica = _miPais.Economia.TesoroNacional < 0 ? 15 : 2;
@@ -1049,21 +1086,20 @@ namespace MA3_Simulador
             float probSequia = _miPais.Economia.Recursos.ContainsKey("Agricultura") &&
                                _miPais.Economia.Recursos["Agricultura"] > 100 ? 5 : 2;
 
-            // Evaluar golpe de estado primero (especial - no es aleatorio puro)
+            
             EvaluarGolpeDeEstado();
 
-            // Crisis aleatorias (solo si no hay crisis del mismo tipo activa)
             float acumulado = 0;
 
-            // Pandemia
+            
             if (r < probPandemia && _miPais.Poblacion.NivelSalud < 40 && !_crisisActivas.ContainsKey("PANDEMIA"))
             {
                 IniciarCrisisPandemia();
-                return; // Solo una crisis por evaluación
+                return; 
             }
             acumulado += probPandemia;
 
-            // Terremoto
+  
             if (r >= acumulado && r < acumulado + probTerremoto && !_crisisActivas.ContainsKey("TERREMOTO"))
             {
                 IniciarCrisisTerremoto();
@@ -1071,7 +1107,7 @@ namespace MA3_Simulador
             }
             acumulado += probTerremoto;
 
-            // Crisis Económica
+           
             if (r >= acumulado && r < acumulado + probCrisisEconomica && !_crisisActivas.ContainsKey("CRISIS_ECONOMICA"))
             {
                 IniciarCrisisEconomica();
@@ -1079,7 +1115,7 @@ namespace MA3_Simulador
             }
             acumulado += probCrisisEconomica;
 
-            // Huelga General
+           
             if (r >= acumulado && r < acumulado + probHuelga && !_crisisActivas.ContainsKey("HUELGA_GENERAL"))
             {
                 IniciarHuelgaGeneral();
@@ -1087,7 +1123,7 @@ namespace MA3_Simulador
             }
             acumulado += probHuelga;
 
-            // Corrupción
+  
             if (r >= acumulado && r < acumulado + probCorrupcion && !_crisisActivas.ContainsKey("CORRUPCION"))
             {
                 IniciarCrisisCorrupcion();
@@ -1095,7 +1131,7 @@ namespace MA3_Simulador
             }
             acumulado += probCorrupcion;
 
-            // Sequía
+      
             if (r >= acumulado && r < acumulado + probSequia && !_crisisActivas.ContainsKey("SEQUÍA"))
             {
                 IniciarCrisisSequia();
@@ -1108,37 +1144,36 @@ namespace MA3_Simulador
             string idCrisis = "PANDEMIA";
             _crisisActivas[idCrisis] = true;
 
-            rtbNews.AppendText($"🦠 [CRISIS] Pandemia declarada. Duración: 60 ticks. ¡Cuarentena inmediata!\n");
+            rtbNews.AppendText($" [CRISIS] Pandemia declarada. Duración: 60 ticks. ¡Cuarentena inmediata!\n");
 
-            // Efecto inmediato
+        
             _miPais.Poblacion.NivelSalud -= 20;
-            _miPais.Economia.TesoroNacional -= 5000; // Gasto emergencia
+            _miPais.Economia.TesoroNacional -= 5000;
             _miPais.Poblacion.IndiceFelicidad -= 15;
 
-            // Crear lista de IDs para esta crisis
+           
             var idsCrisis = new List<Guid>();
 
-            // EVENTO CÍCLICO 1: Mortalidad cada 5 ticks (12 veces en total)
+           
             var eventoMortalidad = new EventoSimulacion(
                 tiempo: _motor.RelojSimulacion + 5,
                 prioridad: 1,
                 tipo: "CRISIS",
                 nombre: "Mortalidad Pandemia",
                 accion: () => {
-                    int muertes = (int)(_miPais.Poblacion.TotalHabitantes * 0.005); // 0.5% población
+                    int muertes = (int)(_miPais.Poblacion.TotalHabitantes * 0.005);
                     _miPais.Poblacion.TotalHabitantes -= muertes;
-                    _miPais.Economia.CapacidadProduccion *= 0.95f; // Producción cae
-                    rtbNews.AppendText($"🦠 [PANDEMIA] {muertes:N0} fallecimientos. Producción -5%\n");
+                    _miPais.Economia.CapacidadProduccion *= 0.95f;
+                    rtbNews.AppendText($" [PANDEMIA] {muertes:N0} fallecimientos. Producción -5%\n");
                 },
                 ciclico: true,
-                intervalo: 5, // Cada 5 ticks
+                intervalo: 5, 
                 grupoCrisis: idCrisis
             );
 
             idsCrisis.Add(eventoMortalidad.Id);
             _motor.PlanificarEvento(eventoMortalidad);
 
-            // EVENTO CÍCLICO 2: Gasto sanitario cada 10 ticks
             var eventoGasto = new EventoSimulacion(
                 tiempo: _motor.RelojSimulacion + 10,
                 prioridad: 2,
@@ -1146,7 +1181,7 @@ namespace MA3_Simulador
                 nombre: "Gasto Sanitario Pandemia",
                 accion: () => {
                     _miPais.Economia.TesoroNacional -= 1000;
-                    rtbNews.AppendText($"🦠 [PANDEMIA] Gasto sanitario: -$1,000\n");
+                    rtbNews.AppendText($" [PANDEMIA] Gasto sanitario: -$1,000\n");
                 },
                 ciclico: true,
                 intervalo: 10,
@@ -1156,10 +1191,10 @@ namespace MA3_Simulador
             idsCrisis.Add(eventoGasto.Id);
             _motor.PlanificarEvento(eventoGasto);
 
-            // REGISTRAR en motor
+    
             _motor.CrisisActivas[idCrisis] = idsCrisis;
 
-            // EVENTO DE FIN (no cíclico): Cancela todo a los 60 ticks
+           
             _motor.PlanificarEvento(new EventoSimulacion(
                 tiempo: _motor.RelojSimulacion + 60,
                 prioridad: 1,
@@ -1176,10 +1211,10 @@ namespace MA3_Simulador
             string idCrisis = "TERREMOTO";
             _crisisActivas[idCrisis] = true;
 
-            rtbNews.AppendText($"🌋 [CRISIS] Terremoto devastador. Infraestructura dañada. Duración: 20 ticks\n");
+            rtbNews.AppendText($" [CRISIS] Terremoto devastador. Infraestructura dañada. Duración: 20 ticks\n");
 
-            // Daño inmediato
-            int edificiosDestruidos = _miPais.Economia.Edificios.Count / 5; // 20% de edificios
+   
+            int edificiosDestruidos = _miPais.Economia.Edificios.Count / 5; 
             for (int i = 0; i < edificiosDestruidos && _miPais.Economia.Edificios.Count > 0; i++)
             {
                 var edificio = _miPais.Economia.Edificios.FirstOrDefault(e => e.Estado == "Activo");
@@ -1190,12 +1225,12 @@ namespace MA3_Simulador
                 }
             }
 
-            _miPais.Economia.TesoroNacional -= 8000; // Reconstrucción
+            _miPais.Economia.TesoroNacional -= 8000; 
             _miPais.IndiceEstabilidad -= 10;
 
             var idsCrisis = new List<Guid>();
 
-            // Reconstrucción gradual (cada 5 ticks mejora algo)
+  
             var eventoReconstruccion = new EventoSimulacion(
                 tiempo: _motor.RelojSimulacion + 5,
                 prioridad: 3,
@@ -1207,7 +1242,7 @@ namespace MA3_Simulador
                     {
                         destruido.Estado = "Activo";
                         _miPais.Economia.CapacidadProduccion += destruido.Beneficio / 2;
-                        rtbNews.AppendText($"🌋 [TERREMOTO] {destruido.Nombre} parcialmente reconstruido\n");
+                        rtbNews.AppendText($" [TERREMOTO] {destruido.Nombre} parcialmente reconstruido\n");
                     }
                 },
                 ciclico: true,
@@ -1219,7 +1254,7 @@ namespace MA3_Simulador
             _motor.PlanificarEvento(eventoReconstruccion);
             _motor.CrisisActivas[idCrisis] = idsCrisis;
 
-            // Fin a los 20 ticks
+       
             _motor.PlanificarEvento(new EventoSimulacion(
                 tiempo: _motor.RelojSimulacion + 20,
                 prioridad: 1,
@@ -1231,31 +1266,30 @@ namespace MA3_Simulador
             ));
         }
 
-        // ==================== CRISIS: CRISIS ECONÓMICA (40 ticks) ====================
         private void IniciarCrisisEconomica()
         {
             string idCrisis = "CRISIS_ECONOMICA";
             _crisisActivas[idCrisis] = true;
 
-            rtbNews.AppendText($"📉 [CRISIS] Colapso de mercados. Recesión económica. Duración: 40 ticks\n");
+            rtbNews.AppendText($" [CRISIS] Colapso de mercados. Recesión económica. Duración: 40 ticks\n");
 
-            // Efecto inmediato
+          
             _miPais.Economia.Inflacion += 20;
-            _miPais.Economia.TasaImpuestos *= 0.8f; // Recaudación cae
+            _miPais.Economia.TasaImpuestos *= 0.8f; 
             _miPais.Poblacion.IndiceFelicidad -= 20;
 
             var idsCrisis = new List<Guid>();
 
-            // Degradación económica cíclica
+          
             var eventoDegradacion = new EventoSimulacion(
                 tiempo: _motor.RelojSimulacion + 5,
                 prioridad: 2,
                 tipo: "CRISIS",
                 nombre: "Degradación Económica",
                 accion: () => {
-                    _miPais.Economia.Pib *= 0.9f; // PIB cae 10% cada 5 ticks
+                    _miPais.Economia.Pib *= 0.9f; 
                     _miPais.Economia.CapacidadProduccion *= 0.95f;
-                    rtbNews.AppendText($"📉 [CRISIS ECON] PIB en caída: ${_miPais.Economia.Pib:N0}\n");
+                    rtbNews.AppendText($" [CRISIS ECON] PIB en caída: ${_miPais.Economia.Pib:N0}\n");
                 },
                 ciclico: true,
                 intervalo: 5,
@@ -1266,7 +1300,7 @@ namespace MA3_Simulador
             _motor.PlanificarEvento(eventoDegradacion);
             _motor.CrisisActivas[idCrisis] = idsCrisis;
 
-            // Fin a los 40 ticks
+       
             _motor.PlanificarEvento(new EventoSimulacion(
                 tiempo: _motor.RelojSimulacion + 40,
                 prioridad: 1,
@@ -1274,7 +1308,7 @@ namespace MA3_Simulador
                 nombre: "Recuperación Económica",
                 accion: () => {
                     FinalizarCrisis(idCrisis, "Mercados estabilizados. Recuperación en curso.");
-                    _miPais.Economia.Pib *= 1.2f; // Bonus de recuperación
+                    _miPais.Economia.Pib *= 1.2f; 
                 },
                 ciclico: false,
                 intervalo: 0
@@ -1282,8 +1316,7 @@ namespace MA3_Simulador
         }
         private void EvaluarGolpeDeEstado()
         {
-            // El golpe de estado no es una crisis con duración, es condición de derrota instantánea
-            // PERO podemos tener "INTENTO DE GOLPE" que se puede contrarrestar
+           
 
             if (_miPais.IndiceEstabilidad <= 15 && !_crisisActivas.ContainsKey("INTENTO_GOLPE"))
             {
@@ -1296,37 +1329,36 @@ namespace MA3_Simulador
             string idCrisis = "INTENTO_GOLPE";
             _crisisActivas[idCrisis] = true;
 
-            rtbNews.AppendText($"⚔️ [CRISIS POLÍTICA] ¡Intento de Golpe de Estado en curso!\n");
+            rtbNews.AppendText($" [CRISIS POLÍTICA] ¡Intento de Golpe de Estado en curso!\n");
             rtbNews.AppendText($"   El ejército está inquieto. Estabilidad crítica: {_miPais.IndiceEstabilidad:F1}%\n");
             rtbNews.AppendText($"   Tienes 15 ticks para subir estabilidad por encima de 20% o caerás.\n");
 
-            // Efecto inmediato: paralización parcial
-            _miPais.Economia.CapacidadProduccion *= 0.7f; // Producción cae por inestabilidad
+          
+            _miPais.Economia.CapacidadProduccion *= 0.7f;
             _miPais.Poblacion.IndiceFelicidad -= 10;
 
             var idsCrisis = new List<Guid>();
 
-            // Evento cíclico: degradación de estabilidad cada 3 ticks
             var eventoDegradacion = new EventoSimulacion(
                 tiempo: _motor.RelojSimulacion + 3,
                 prioridad: 1,
                 tipo: "CRISIS",
                 nombre: "Escalada Golpe de Estado",
                 accion: () => {
-                    _miPais.IndiceEstabilidad -= 2; // Caída acelerada
+                    _miPais.IndiceEstabilidad -= 2; 
 
                     if (_miPais.IndiceEstabilidad <= 0)
                     {
-                        // GOLPE EXITOSO - Fin de juego manejado por VerificarCondicionesFinJuego
-                        rtbNews.AppendText($"💥 [GOLPE] ¡El ejército ha tomado el palacio de gobierno!\n");
+                       
+                        rtbNews.AppendText($" [GOLPE] ¡El ejército ha tomado el palacio de gobierno!\n");
                     }
                     else if (_miPais.IndiceEstabilidad <= 5)
                     {
-                        rtbNews.AppendText($"⚔️ [GOLPE] Los tanques están en las calles. ¡Actúa ahora!\n");
+                        rtbNews.AppendText($" [GOLPE] Los tanques están en las calles. ¡Actúa ahora!\n");
                     }
                     else
                     {
-                        rtbNews.AppendText($"⚔️ [GOLPE] Tensión aumentando... Estabilidad: {_miPais.IndiceEstabilidad:F1}%\n");
+                        rtbNews.AppendText($" [GOLPE] Tensión aumentando... Estabilidad: {_miPais.IndiceEstabilidad:F1}%\n");
                     }
                 },
                 ciclico: true,
@@ -1338,7 +1370,7 @@ namespace MA3_Simulador
             _motor.PlanificarEvento(eventoDegradacion);
             _motor.CrisisActivas[idCrisis] = idsCrisis;
 
-            // Si no recupera estabilidad en 15 ticks, el golpe es inevitable
+           
             _motor.PlanificarEvento(new EventoSimulacion(
                 tiempo: _motor.RelojSimulacion + 15,
                 prioridad: 1,
@@ -1347,14 +1379,14 @@ namespace MA3_Simulador
                 accion: () => {
                     if (_miPais.IndiceEstabilidad > 20)
                     {
-                        // Superó la crisis
+                       
                         FinalizarCrisis(idCrisis, "¡Golpe frustrado! Has mantenido el control del gobierno.");
-                        _miPais.IndiceEstabilidad += 10; // Bonus por superar crisis
+                        _miPais.IndiceEstabilidad += 10; 
                     }
                     else
                     {
-                        // Golpe consumado - VerificarCondicionesFinJuego detectará Estabilidad <= 0
-                        _miPais.IndiceEstabilidad = 0; // Forzar derrota
+                        
+                        _miPais.IndiceEstabilidad = 0; 
                         _motor.CancelarCrisis(idCrisis);
                         _crisisActivas.Remove(idCrisis);
                     }
@@ -1364,30 +1396,30 @@ namespace MA3_Simulador
             ));
         }
 
-        // ==================== CRISIS: HUELGA GENERAL (25 ticks) ====================
+       
         private void IniciarHuelgaGeneral()
         {
             string idCrisis = "HUELGA_GENERAL";
             _crisisActivas[idCrisis] = true;
 
-            rtbNews.AppendText($"✊ [CRISIS SOCIAL] Huelga general indefinida. Producción paralizada. 25 ticks.\n");
+            rtbNews.AppendText($" [CRISIS SOCIAL] Huelga general indefinida. Producción paralizada. 25 ticks.\n");
 
-            // Efecto inmediato
-            _miPais.Economia.CapacidadProduccion = 0; // Producción a cero
-            _miPais.Poblacion.IndiceFelicidad += 5; // Corto plazo: felicidad sube (menos trabajo)
+           
+            _miPais.Economia.CapacidadProduccion = 0;
+            _miPais.Poblacion.IndiceFelicidad += 5; 
 
             var idsCrisis = new List<Guid>();
 
-            // Pérdida económica cíclica
+          
             var eventoPerdida = new EventoSimulacion(
                 tiempo: _motor.RelojSimulacion + 5,
                 prioridad: 2,
                 tipo: "CRISIS",
                 nombre: "Pérdida Económica Huelga",
                 accion: () => {
-                    _miPais.Economia.TesoroNacional -= 2000; // Pérdida por día sin producción
-                    _miPais.IndiceEstabilidad -= 3; // Presión política aumenta
-                    rtbNews.AppendText($"✊ [HUELGA] Día sin producción. Tesoro -$2,000\n");
+                    _miPais.Economia.TesoroNacional -= 2000; 
+                    _miPais.IndiceEstabilidad -= 3; 
+                    rtbNews.AppendText($" [HUELGA] Día sin producción. Tesoro -$2,000\n");
                 },
                 ciclico: true,
                 intervalo: 5,
@@ -1398,7 +1430,7 @@ namespace MA3_Simulador
             _motor.PlanificarEvento(eventoPerdida);
             _motor.CrisisActivas[idCrisis] = idsCrisis;
 
-            // Fin: negociación o represión
+         
             _motor.PlanificarEvento(new EventoSimulacion(
                 tiempo: _motor.RelojSimulacion + 25,
                 prioridad: 1,
@@ -1406,40 +1438,40 @@ namespace MA3_Simulador
                 nombre: "Fin de Huelga",
                 accion: () => {
                     FinalizarCrisis(idCrisis, "Huelga resuelta. Producción reanudada al 80%.");
-                    _miPais.Economia.CapacidadProduccion *= 0.8f; // No recupera 100% inmediatamente
-                    _miPais.Poblacion.IndiceFelicidad -= 10; // Post-huelga: desilusión
+                    _miPais.Economia.CapacidadProduccion *= 0.8f; 
+                    _miPais.Poblacion.IndiceFelicidad -= 10; 
                 },
                 ciclico: false,
                 intervalo: 0
             ));
         }
 
-        // ==================== CRISIS: CORRUPCIÓN MASIVA (30 ticks) ====================
+       
         private void IniciarCrisisCorrupcion()
         {
             string idCrisis = "CORRUPCION";
             _crisisActivas[idCrisis] = true;
 
-            rtbNews.AppendText($"💰 [CRISIS POLÍTICA] Escándalo de corrupción masiva. 30 ticks.\n");
+            rtbNews.AppendText($" [CRISIS POLÍTICA] Escándalo de corrupción masiva. 30 ticks.\n");
             rtbNews.AppendText($"   Fondos desviados. Transparencia internacional cuestiona tu gobierno.\n");
 
-            // Efecto inmediato
+    
             _miPais.NivelCorrupcion += 30;
-            _miPais.Economia.TesoroNacional *= 0.8f; // 20% "desaparece"
+            _miPais.Economia.TesoroNacional *= 0.8f;
             _miPais.IndiceEstabilidad -= 15;
 
             var idsCrisis = new List<Guid>();
 
-            // Fuga de capitales cíclica
+        
             var eventoFuga = new EventoSimulacion(
                 tiempo: _motor.RelojSimulacion + 5,
                 prioridad: 3,
                 tipo: "CRISIS",
                 nombre: "Fuga de Capitales",
                 accion: () => {
-                    float fuga = _miPais.Economia.TesoroNacional * 0.05f; // 5% se va cada 5 ticks
+                    float fuga = _miPais.Economia.TesoroNacional * 0.05f;
                     _miPais.Economia.TesoroNacional -= fuga;
-                    rtbNews.AppendText($"💰 [CORRUPCIÓN] Fuga de capitales: -${fuga:N0}\n");
+                    rtbNews.AppendText($" [CORRUPCIÓN] Fuga de capitales: -${fuga:N0}\n");
                 },
                 ciclico: true,
                 intervalo: 5,
@@ -1450,7 +1482,7 @@ namespace MA3_Simulador
             _motor.PlanificarEvento(eventoFuga);
             _motor.CrisisActivas[idCrisis] = idsCrisis;
 
-            // Fin: investigación concluye
+       
             _motor.PlanificarEvento(new EventoSimulacion(
                 tiempo: _motor.RelojSimulacion + 30,
                 prioridad: 1,
@@ -1458,39 +1490,39 @@ namespace MA3_Simulador
                 nombre: "Fin Investigación Corrupción",
                 accion: () => {
                     FinalizarCrisis(idCrisis, "Investigación cerrada. Algunos funcionarios encarcelados.");
-                    _miPais.NivelCorrupcion -= 15; // Mejora pero no vuelve a cero
+                    _miPais.NivelCorrupcion -= 15; 
                 },
                 ciclico: false,
                 intervalo: 0
             ));
         }
 
-        // ==================== CRISIS: SEQUÍA (35 ticks) ====================
+      
         private void IniciarCrisisSequia()
         {
             string idCrisis = "SEQUÍA";
             _crisisActivas[idCrisis] = true;
 
-            rtbNews.AppendText($"🌵 [CRISIS NATURAL] Sequía severa. Agricultura devastada. 35 ticks.\n");
+            rtbNews.AppendText($" [CRISIS NATURAL] Sequía severa. Agricultura devastada. 35 ticks.\n");
 
-            // Efecto inmediato
+          
             if (_miPais.Economia.Recursos.ContainsKey("Agricultura"))
             {
-                _miPais.Economia.Recursos["Agricultura"] *= (int)0.3f; // Pierde 70% de agricultura
+                _miPais.Economia.Recursos["Agricultura"] *= (int)0.3f; 
             }
-            _miPais.Poblacion.NivelSalud -= 10; // Escasez de alimentos
-            _miPais.Economia.PreciosMercado["Agricultura"] *= 2; // Precio del alimento sube
+            _miPais.Poblacion.NivelSalud -= 10; 
+            _miPais.Economia.PreciosMercado["Agricultura"] *= 2; 
 
             var idsCrisis = new List<Guid>();
 
-            // Hambruna progresiva
+ 
             var eventoHambruna = new EventoSimulacion(
                 tiempo: _motor.RelojSimulacion + 7,
                 prioridad: 1,
                 tipo: "CRISIS",
                 nombre: "Efectos Hambruna",
                 accion: () => {
-                    _miPais.Poblacion.TotalHabitantes = (int)(_miPais.Poblacion.TotalHabitantes * 0.98); // 2% muere por hambre
+                    _miPais.Poblacion.TotalHabitantes = (int)(_miPais.Poblacion.TotalHabitantes * 0.98); 
                     _miPais.Poblacion.IndiceFelicidad -= 5;
                     rtbNews.AppendText($"🌵 [SEQUÍA] Efectos de hambruna. Población afectada.\n");
                 },
@@ -1503,7 +1535,7 @@ namespace MA3_Simulador
             _motor.PlanificarEvento(eventoHambruna);
             _motor.CrisisActivas[idCrisis] = idsCrisis;
 
-            // Fin: llegan lluvias
+  
             _motor.PlanificarEvento(new EventoSimulacion(
                 tiempo: _motor.RelojSimulacion + 35,
                 prioridad: 1,
@@ -1511,32 +1543,32 @@ namespace MA3_Simulador
                 nombre: "Fin de Sequía",
                 accion: () => {
                     FinalizarCrisis(idCrisis, "Lluvias torrenciales. La sequía ha terminado.");
-                    _miPais.Economia.Recursos["Agricultura"] *= (int)1.5f; // Recuperación parcial
-                    _miPais.Economia.PreciosMercado["Agricultura"] /= 1.5f; // Precios bajan
+                    _miPais.Economia.Recursos["Agricultura"] *= (int)1.5f; 
+                    _miPais.Economia.PreciosMercado["Agricultura"] /= 1.5f; 
                 },
                 ciclico: false,
                 intervalo: 0
             ));
         }
-        // ==================== FINALIZAR CUALQUIER CRISIS ====================
+       
         private void FinalizarCrisis(string idCrisis, string mensajeFinal)
         {
             if (_crisisActivas.ContainsKey(idCrisis))
             {
-                // Cancelar todos los eventos cíclicos de esta crisis
+                
                 _motor.CancelarCrisis(idCrisis);
 
-                // Remover de lista local
+              
                 _crisisActivas.Remove(idCrisis);
 
-                // Mensaje de fin
-                rtbNews.AppendText($"✅ [CRISIS END] {mensajeFinal}\n");
+        
+                rtbNews.AppendText($" [CRISIS END] {mensajeFinal}\n");
 
-                // Efectos de recuperación
+       
                 switch (idCrisis)
                 {
                     case "PANDEMIA":
-                        _miPais.Poblacion.NivelSalud += 10; // Recuperación gradual
+                        _miPais.Poblacion.NivelSalud += 10;
                         break;
                     case "TERREMOTO":
                         _miPais.IndiceEstabilidad += 5;
@@ -1709,11 +1741,7 @@ namespace MA3_Simulador
             string mensaje = "";
             MessageBoxIcon icono = MessageBoxIcon.Stop;
 
-            // ===================================================================
-            // CONDICIONES DE DERROTA (PDF página 20)
-            // ===================================================================
-
-            // 1. GOLPE DE ESTADO - Estabilidad <= 0
+          
             if (_miPais.IndiceEstabilidad <= 0)
             {
                 juegoTerminado = true;
@@ -1724,15 +1752,15 @@ namespace MA3_Simulador
                           $"Has sido derrocado y exiliado.";
                 icono = MessageBoxIcon.Stop;
 
-                // Efecto visual opcional: cambiar color de la interfaz a rojo antes de cerrar
+              
                 this.BackColor = System.Drawing.Color.DarkRed;
             }
 
-            // 2. BANCARROTA NACIONAL - Tesoro < -100,000 (PDF dice -1,000,000 pero eso es casi imposible, ajusta a -100k)
+      
             else if (_miPais.Economia.TesoroNacional < -100000)
             {
                 juegoTerminado = true;
-                titulo = "💸 BANCARROTA NACIONAL 💸";
+                titulo = " BANCARROTA NACIONAL 💸";
                 mensaje = $"El país ha colapsado económicamente.\n\n" +
                           $"Deuda acumulada: ${Math.Abs(_miPais.Economia.TesoroNacional):N0}\n" +
                           $"El FMI ha intervenido el gobierno.\n\n" +
@@ -1740,14 +1768,14 @@ namespace MA3_Simulador
                 icono = MessageBoxIcon.Stop;
             }
 
-            // 3. REVOLUCIÓN POPULAR - Felicidad < 20 durante 10 ticks consecutivos (DERROTA)
+    
             else if (_miPais.Poblacion.IndiceFelicidad < 20)
             {
                 _ticksFelicidadBaja++;
                 if (_ticksFelicidadBaja >= TicksLimiteFelicidad)
                 {
                     juegoTerminado = true;
-                    titulo = "🔥 REVOLUCIÓN POPULAR 🔥";
+                    titulo = " REVOLUCIÓN POPULAR 🔥";
                     mensaje = $"La población ha tomado los medios de producción.\n\n" +
                               $"Felicidad promedio: {_miPais.Poblacion.IndiceFelicidad:F1}%\n" +
                               $"El pueblo te ha expulsado del poder.\n\n" +
@@ -1760,21 +1788,17 @@ namespace MA3_Simulador
                 _ticksFelicidadBaja = 0; 
             }
 
-            // ===================================================================
-            // CONDICIONES DE VICTORIA
-            // ===================================================================
-
-            // 4. VICTORIA MILITAR - Conquistar 80% de Latinoamérica
+         
             if (!juegoTerminado)
             {
                 int territoriosJugador = _partida.Mapa.ContarTerritoriosPorDueno(Partida.DuenoJugador);
                 int totalTerritorios = _partida.Mapa.Territorios.Count;
                 double porcentajeControl = (double)territoriosJugador / totalTerritorios;
 
-                if (porcentajeControl >= 0.8) // 80% de control
+                if (porcentajeControl >= 0.8) 
                 {
                     juegoTerminado = true;
-                    titulo = "🎉 VICTORIA MILITAR 🎉";
+                    titulo = " VICTORIA MILITAR ";
                     mensaje = $"¡Has unificado Latinoamérica bajo tu mando!\n\n" +
                               $"Territorios controlados: {territoriosJugador}/{totalTerritorios} ({porcentajeControl:P0})\n" +
                               $"Tesoro final: ${_miPais.Economia.TesoroNacional:N0}\n" +
@@ -1784,14 +1808,14 @@ namespace MA3_Simulador
                 }
             }
 
-            // 5. VICTORIA ECONÓMICA - PIB > 100,000 durante 12 ticks consecutivos
+        
             if (!juegoTerminado && _miPais.Economia.Pib > 100000)
             {
                 _ticksProsperidad++;
                 if (_ticksProsperidad >= TicksVictoriaEconomica)
                 {
                     juegoTerminado = true;
-                    titulo = "🏆 VICTORIA ECONÓMICA 🏆";
+                    titulo = " VICTORIA ECONÓMICA ";
                     mensaje = $"¡Prosperidad sostenida alcanzada!\n\n" +
                               $"PIB: ${_miPais.Economia.Pib:N0}\n" +
                               $"Tesoro: ${_miPais.Economia.TesoroNacional:N0}\n" +
@@ -1802,22 +1826,17 @@ namespace MA3_Simulador
             }
             else
             {
-                _ticksProsperidad = 0; // Reset si baja el PIB
+                _ticksProsperidad = 0; 
             }
 
-            // 6. VICTORIA DIPLOMÁTICA (Opcional) - Reputación ONU > 90 y tratados con todos
-            // Esto requeriría implementar el DiplomacyManager completo primero
-
-            // ===================================================================
-            // EJECUTAR FIN DE JUEGO
-            // ===================================================================
+       
 
             if (juegoTerminado)
             {
                 _motor.JuegoActivo = false;
                 gameTimer.Stop();
 
-                // Mostrar estadísticas finales
+            
                 mensaje += $"\n\n ESTADÍSTICAS FINALES:\n" +
                            $"Turnos totales: {_motor.RelojSimulacion}\n" +
                            $"Felicidad final: {_miPais.Poblacion.IndiceFelicidad:F1}%\n" +
@@ -1826,12 +1845,11 @@ namespace MA3_Simulador
 
                 MessageBox.Show(mensaje, titulo, MessageBoxButtons.OK, icono);
 
-                // Opción A: Cerrar solo el FormGame y volver al menú principal
-                this.DialogResult = DialogResult.OK; // o DialogResult.Cancel según prefieras
+               
+                this.DialogResult = DialogResult.OK; 
                 this.Close();
 
-                // Opción B: Si quieres que se cierre toda la aplicación
-                // Application.Exit();
+              
             }
         }
 
@@ -1884,7 +1902,7 @@ namespace MA3_Simulador
         
         private void btnNuevaPartida_Click(object sender, EventArgs e)
         {
-            // Open new game dialog
+           
             using (var ng = new FormNewGame())
             {
                 if (ng.ShowDialog(this) == DialogResult.OK)

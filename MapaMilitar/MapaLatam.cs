@@ -4,12 +4,12 @@ using System.Linq;
 
 namespace MA3_Simulador.MapaMilitar
 {
-    // Modelo simplificado de territorio
+ 
     public class Territorio
     {
         public string Id { get; set; }
         public string Nombre { get; set; }
-        public int DuenoId { get; set; } // 0 neutral, 1 jugador, 2+ IA
+        public int DuenoId { get; set; } 
         public int Tropas { get; set; }
     }
 
@@ -17,7 +17,7 @@ namespace MA3_Simulador.MapaMilitar
     {
         public Dictionary<string, Territorio> Territorios { get; } = new Dictionary<string, Territorio>(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, HashSet<string>> Vecinos { get; } = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
-        // Normalized coordinates (0..1) for each territory to position overlays on the map image.
+       
         public Dictionary<string, System.Drawing.PointF> CoordenadasNormalized { get; } = new Dictionary<string, System.Drawing.PointF>(StringComparer.OrdinalIgnoreCase);
 
         public MapaLatam()
@@ -34,8 +34,7 @@ namespace MA3_Simulador.MapaMilitar
 
         private void InicializarCoordenadas()
         {
-            // Coordinates are normalized (X: 0..1 left->right, Y: 0..1 top->bottom)
-            // These are approximate positions for a typical Latin America map image.
+           
             void Add(string id, float x, float y)
             {
                 CoordenadasNormalized[id] = new System.Drawing.PointF(x, y);
@@ -141,7 +140,7 @@ namespace MA3_Simulador.MapaMilitar
             return vecinos.Contains(idB);
         }
 
-        // Nombre legible para un dueño
+     
         public string NombreDueno(int id)
         {
             if (id == 0) return "Neutral";
@@ -159,7 +158,7 @@ namespace MA3_Simulador.MapaMilitar
             return Territorios.Values.Where(t => t.DuenoId == id).Sum(t => t.Tropas);
         }
 
-        // Devuelve líneas resumen ordenadas: Dueño, Nombre (Id) - Tropas
+       
         public IEnumerable<string> LineasResumenOrdenadas()
         {
             return Territorios.Values
@@ -168,7 +167,7 @@ namespace MA3_Simulador.MapaMilitar
                 .Select(t => $"{t.Nombre} ({t.Id}) - Dueño: {NombreDueno(t.DuenoId)} - Tropas: {t.Tropas}");
         }
 
-        // Valida movimiento/ataque: retorna null si OK, o string con mensaje de error
+
         public string ValidarMovimiento(string origen, string destino, int cantidad, int duenoActual)
         {
             if (!Territorios.ContainsKey(origen)) return "Territorio origen inválido.";
@@ -181,10 +180,7 @@ namespace MA3_Simulador.MapaMilitar
             return null;
         }
 
-        // Aplica movimiento o combate simple:
-        // Si destino es del mismo dueño, simplemente mueve tropas.
-        // Si destino es enemigo/neutral, se resuelve combate simple: se resta atacantes vs defensores.
-        // Regla v1: atacante envía N tropas; si N > defensa, conquista y deja 1 tropa en origen y (N - defensa) en destino mínimo 1; else defensa queda reducida por N y atacante pierde todas.
+        
         public void AplicarMovimiento(string origen, string destino, int cantidad)
         {
             if (!Territorios.ContainsKey(origen) || !Territorios.ContainsKey(destino)) return;
@@ -192,32 +188,32 @@ namespace MA3_Simulador.MapaMilitar
             var dst = Territorios[destino];
             if (src.DuenoId == dst.DuenoId)
             {
-                // Movimiento interno simple
+               
                 src.Tropas -= cantidad;
                 dst.Tropas += cantidad;
                 return;
             }
 
-            // Combate simple
+            
             int ataque = cantidad;
             int defensa = dst.Tropas;
 
             if (ataque > defensa)
             {
-                // Atacante conquista: deja al menos 1 tropa en origen después del movimiento
+               
                 src.Tropas -= cantidad;
                 int sobrante = ataque - defensa;
                 dst.DuenoId = src.DuenoId;
                 dst.Tropas = Math.Max(1, sobrante);
-                // Asegurar que origen tiene al menos 1
+              
                 if (src.Tropas < 1) src.Tropas = 1;
             }
             else
             {
-                // Defensa resiste: reduce defensas, atacante eliminado
+               
                 dst.Tropas = Math.Max(0, dst.Tropas - ataque);
-                src.Tropas -= cantidad; // attacker losses
-                if (src.Tropas < 1) src.Tropas = 1; // ensure origin minimum
+                src.Tropas -= cantidad; 
+                if (src.Tropas < 1) src.Tropas = 1; 
             }
         }
     }
