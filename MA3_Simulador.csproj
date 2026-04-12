@@ -52,6 +52,9 @@
     <Compile Include="Form1.Designer.cs">
       <DependentUpon>Form1.cs</DependentUpon>
     </Compile>
+    <Compile Include="FormEconomia.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="FormEvent.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -62,11 +65,17 @@
     <Compile Include="FormGame.Designer.cs">
       <DependentUpon>FormGame.cs</DependentUpon>
     </Compile>
+    <Compile Include="FormInfraestructura.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="FormMainMenu.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="FormMainMenu.Designer.cs" />
     <Compile Include="FormMapa.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormMilitar.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="FormNewGame.cs">

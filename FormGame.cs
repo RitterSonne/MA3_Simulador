@@ -14,14 +14,21 @@ namespace MA3_Simulador
         private string _selectedTerritorioId;
         private Dictionary<string, Rectangle> _markerBounds = new Dictionary<string, Rectangle>();
 
+        // New buttons for actions
+        private Button btnAccionesMilitares;
+        private Button btnAccionesEconomicas;
+        private Button btnInfraestructura;
+
         public FormGame(Partida partida)
         {
             InitializeComponent();
             _partida = partida;
 
-            // 1. CALIBRACIÓN POR RECUADROS: POSICIÓN EXACTA SOBRE EL TEXTO
             CalibrarPuntosMapa();
+            _partida.OnAlertaUI += MostrarAlerta;
+            CargarDecisiones();
 
+            ActualizarDashboard();
             this.Size = new Size(1250, 800);
             this.StartPosition = FormStartPosition.CenterScreen;
 
@@ -125,6 +132,38 @@ namespace MA3_Simulador
 
             btnVolverMenu.Location = new Point(1000, 750);
 
+            // Create military and economic action buttons if not present
+            if (btnAccionesMilitares == null)
+            {
+                btnAccionesMilitares = new Button();
+                btnAccionesMilitares.Text = "Acciones Militares";
+                btnAccionesMilitares.Size = new Size(200, 40);
+                btnAccionesMilitares.Location = new Point(480, 560);
+                btnAccionesMilitares.Click += btnAccionesMilitares_Click;
+                this.panelDashboard.Controls.Add(btnAccionesMilitares);
+            }
+
+            if (btnAccionesEconomicas == null)
+            {
+                btnAccionesEconomicas = new Button();
+                btnAccionesEconomicas.Text = "Acciones Económicas";
+                btnAccionesEconomicas.Size = new Size(200, 40);
+                btnAccionesEconomicas.Location = new Point(700, 560);
+                btnAccionesEconomicas.Click += btnAccionesEconomicas_Click;
+                this.panelDashboard.Controls.Add(btnAccionesEconomicas);
+            }
+
+            // Infraestructura button
+            if (btnInfraestructura == null)
+            {
+                btnInfraestructura = new Button();
+                btnInfraestructura.Text = "Infraestructura";
+                btnInfraestructura.Size = new Size(200, 40);
+                btnInfraestructura.Location = new Point(920, 560);
+                btnInfraestructura.Click += btnInfraestructura_Click;
+                this.panelDashboard.Controls.Add(btnInfraestructura);
+            }
+
             foreach (Control c in panelDashboard.Controls)
             {
                 if (c is Label) c.ForeColor = Color.Black;
@@ -137,15 +176,21 @@ namespace MA3_Simulador
         {
             if (_partida == null) return;
             lblPais.Text = $"ESTADO: {_partida.PaisSeleccionado} (Turno: {_partida.TurnoActual})";
-            lblTesoro.Text = $"TESORO: $15,200";
-            lblPoblacion.Text = $"POBLACIÓN: 5.2M";
-            lblFelicidad.Text = $"FELICIDAD: 82%";
-            lblProduccion.Text = $"PRODUCCIÓN: 125 pts";
+            lblTesoro.Text = $"TESORO: ${_partida.Economia.TesoroNacional:N0}";
 
-            listDecisiones.Items.Clear();
-            listDecisiones.Items.Add("Plan de Vivienda Pública");
-            listDecisiones.Items.Add("Aranceles a la Importación");
-            listDecisiones.Items.Add("Inversión en Ciberdefensa");
+            
+            if (_partida.PaisActual != null && _partida.PaisActual.Poblacion != null)
+            {
+                lblPoblacion.Text = $"POBLACIÓN: {_partida.PaisActual.Poblacion.TotalHabitantes:N0}";
+                lblFelicidad.Text = $"FELICIDAD: {_partida.PaisActual.Poblacion.IndiceFelicidad:F0}%";
+            }
+            else
+            {
+                lblPoblacion.Text = "POBLACIÓN: ---";
+                lblFelicidad.Text = "FELICIDAD: ---";
+            }
+
+            lblProduccion.Text = $"PIB: {_partida.Economia.Pib:N0}";
 
             listFEL.Items.Clear();
             listFEL.Items.Add($"> Turno {_partida.TurnoActual + 1}: Monitoreo de fronteras");
@@ -153,12 +198,24 @@ namespace MA3_Simulador
             if (picMapaMain != null) picMapaMain.Invalidate();
         }
 
+        private void CargarDecisiones()
+        {
+            listDecisiones.Items.Clear();
+            listDecisiones.Items.Add("Plan de Vivienda Pública");
+            listDecisiones.Items.Add("Aranceles a la Importación");
+            listDecisiones.Items.Add("Inversión en Ciberdefensa");
+            listDecisiones.Items.Add(" Construir Hospital ($2000, 15 Ticks) -> +Salud");
+            listDecisiones.Items.Add(" Construir Fábrica ($3000, 20 Ticks) -> +Producción");
+            listDecisiones.Items.Add(" Construir Cuartel ($1500, 10 Ticks) -> +Tropas Máximas");
+            listDecisiones.Items.Add(" Reforma Educativa ($1000, 5 Ticks) -> +Educación");
+        }
+
         private void PicMapa_Paint(object sender, PaintEventArgs e)
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
 
-            // --- RECUADROS (CUADRÍCULA) ---
+           
             using (Pen p = new Pen(Color.FromArgb(100, Color.LightGray), 1))
             {
                 for (int i = 0; i < picMapaMain.Width; i += 40) g.DrawLine(p, i, 0, i, picMapaMain.Height);
@@ -207,24 +264,124 @@ namespace MA3_Simulador
             }
         }
 
+        private void ActualizarDashboard()
+        {
+            // Actualizar Labels
+            lblPais.Text = $"País: {_partida.PaisSeleccionado} | Turno/Tick: {_partida.Motor.RelojSimulacion}";
+            lblTesoro.Text = $"Tesoro: ${_partida.Economia.TesoroNacional:N2}";
+            lblPoblacion.Text = $"Población: {_partida.PaisActual.Poblacion.TotalHabitantes:N0}";
+            lblFelicidad.Text = $"Felicidad: {_partida.PaisActual.Poblacion.IndiceFelicidad}";
+            lblProduccion.Text = $"Prod. Industrial: {_partida.Economia.CapacidadProduccion}";
+
+            // Actualizar la ListBox de la FEL (Muy importante para la nota de la materia de simulación)
+            listFEL.Items.Clear();
+            var eventosFuturos = _partida.Motor.ObtenerFEL();
+            foreach (var ev in eventosFuturos)
+            {
+                listFEL.Items.Add($"[Tick {ev.TiempoEjecucion}] {ev.NombreEvento} (Prioridad: {ev.Prioridad})");
+            }
+        }
+
+        // Este método reacciona a los eventos internos generados por el simulador
+        private void MostrarAlerta(string titulo, string descripcion)
+        {
+            // Puedes usar el FormEvent que ya tienes, o un simple MessageBox
+            MessageBox.Show(descripcion, titulo, MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
         private void btnAvanzarTurno_Click(object sender, EventArgs e)
         {
-            _partida.AplicarFinDeTurno();
+            var resumen = _partida.AplicarFinDeTurno();
+            int tiempoDestino = _partida.Motor.RelojSimulacion + 30;
+
+            // Procesar todos los eventos de la FEL hasta el tiempo destino
+            _partida.Motor.ProcesarEventosHasta(tiempoDestino);
+
+            // Actualizar la vista (usar el método que muestra TESORO y PIB)
             ActualizarTodo();
-            MessageBox.Show($"¡Iniciando Turno: {_partida.TurnoActual}!");
+
+            // Mostrar resumen de acciones/economía
+            using (var dlg = new FormTurnSummary(resumen))
+            {
+                dlg.StartPosition = FormStartPosition.CenterParent;
+                dlg.ShowDialog(this);
+            }
+
+            // Validar condiciones de derrota
+            if (_partida.PaisActual != null && _partida.PaisActual.IndiceEstabilidad <= 0)
+            {
+                MessageBox.Show("GOLPE DE ESTADO - Fin de la partida", "Derrota");
+                this.Close();
+            }
         }
 
         private void btnAplicarDecision_MouseClick(object sender, MouseEventArgs e)
         {
+
+            string seleccion = listDecisiones.SelectedItem.ToString();
             if (listDecisiones.SelectedItem != null)
             {
-                MessageBox.Show("Implementando: " + listDecisiones.SelectedItem.ToString());
-                ActualizarTodo();
+                string decision = listDecisiones.SelectedItem.ToString();
+                if (decision == "Invertir en salud")
+                {
+                    // Tarda 15 ticks en construirse (medio turno)
+                    _partida.IniciarConstruccion("Hospital General", "Hospital", 15, 2000f);
+                }
+                else if (decision == "Promover exportaciones")
+                {
+                    _partida.IniciarConstruccion("Zona Industrial", "Fabrica", 20, 3000f);
+                }
+                else if(seleccion.Contains("Hospital"))
+    {
+                    _partida.IniciarConstruccion("Hospital General", "Hospital", 15, 2000f);
+                }
+                 else if (seleccion.Contains("Fábrica"))
+                {
+                    _partida.IniciarConstruccion("Zona Industrial", "Fabrica", 20, 3000f);
+                }
+                else if (seleccion.Contains("Cuartel"))
+                {
+                    _partida.IniciarConstruccion("Base Militar", "Cuartel", 10, 1500f);
+                }
+                else if (seleccion.Contains("Educación"))
+                {
+                    _partida.IniciarConstruccion("Campaña de Educación", "Escuela", 5, 1000f);
+                }
+                ActualizarDashboard(); // Para que aparezca inmediatamente en la FEL
             }
-            else
+        }
+
+        // Open military actions dialog
+        private void btnAccionesMilitares_Click(object sender, EventArgs e)
+        {
+            using (var dlg = new FormMilitar(_partida))
             {
-                MessageBox.Show("Selecciona una política de la lista primero.");
+                dlg.StartPosition = FormStartPosition.CenterParent;
+                dlg.ShowDialog(this);
             }
+            ActualizarTodo();
+        }
+
+        // Open economic actions dialog
+        private void btnAccionesEconomicas_Click(object sender, EventArgs e)
+        {
+            using (var dlg = new FormEconomia(_partida))
+            {
+                dlg.StartPosition = FormStartPosition.CenterParent;
+                dlg.ShowDialog(this);
+            }
+            ActualizarTodo();
+        }
+
+        // Open infrastructure dialog
+        private void btnInfraestructura_Click(object sender, EventArgs e)
+        {
+            using (var dlg = new FormInfraestructura(_partida))
+            {
+                dlg.StartPosition = FormStartPosition.CenterParent;
+                dlg.ShowDialog(this);
+            }
+            ActualizarTodo();
         }
 
         private void btnVolverMenu_Click(object sender, EventArgs e) { this.Close(); }

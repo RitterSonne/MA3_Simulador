@@ -10,62 +10,70 @@ namespace MA3_Simulador.Simulacion
         public int RelojSimulacion { get; private set; } = 0;
         public bool JuegoActivo { get; set; } = true;
 
-      
+        
         public Dictionary<string, List<Guid>> CrisisActivas { get; set; } = new Dictionary<string, List<Guid>>();
 
         public void PlanificarEvento(EventoSimulacion nuevoEvento)
         {
             FEL.Add(nuevoEvento);
-           
-            FEL = FEL.OrderBy(e => e.TiempoEjecucion)
-                     .ThenBy(e => e.Prioridad)
-                     .ToList();
-        }
 
-        public EventoSimulacion SiguienteTick()
-        {
-            if (!JuegoActivo) return null;
-
-            RelojSimulacion++;
-
-            var eventosAEjecutar = FEL.Where(e => e.TiempoEjecucion <= RelojSimulacion && e.Activo).ToList();
-
-            foreach (var evento in eventosAEjecutar)
+          
+            if (!string.IsNullOrEmpty(nuevoEvento.GrupoCrisis))
             {
-           
-                FEL.Remove(evento);
+                if (!CrisisActivas.ContainsKey(nuevoEvento.GrupoCrisis))
+                    CrisisActivas[nuevoEvento.GrupoCrisis] = new List<Guid>();
 
-           
-                evento.AccionLogica?.Invoke();
-
-              
-                if (evento.EsCiclico && evento.Activo)
-                {
-                    evento.TiempoEjecucion = RelojSimulacion + evento.IntervaloCiclo;
-                    PlanificarEvento(evento);
-                }
-
-                return evento; 
+                CrisisActivas[nuevoEvento.GrupoCrisis].Add(nuevoEvento.Id);
             }
 
-            return null;
+           
+            FEL = FEL.OrderBy(e => e.TiempoEjecucion).ThenBy(e => e.Prioridad).ToList();
         }
 
-       
+        
+        public void ProcesarEventosHasta(int tiempoDestino)
+        {
+            while (FEL.Any() && FEL.First().TiempoEjecucion <= tiempoDestino && JuegoActivo)
+            {
+                var eventoActual = FEL.First();
+                FEL.Remove(eventoActual);
+
+               
+                RelojSimulacion = eventoActual.TiempoEjecucion;
+
+                if (eventoActual.Activo)
+                {
+                    eventoActual.AccionLogica?.Invoke();
+
+                   
+                    if (eventoActual.EsCiclico)
+                    {
+                        eventoActual.TiempoEjecucion = RelojSimulacion + eventoActual.IntervaloCiclo;
+                        PlanificarEvento(eventoActual);
+                    }
+                }
+            }
+          
+            RelojSimulacion = tiempoDestino;
+        }
+              
         public void CancelarCrisis(string nombreCrisis)
         {
             if (CrisisActivas.ContainsKey(nombreCrisis))
             {
                 var ids = CrisisActivas[nombreCrisis];
+
+            
                 foreach (var evento in FEL.Where(e => ids.Contains(e.Id)))
                 {
                     evento.Activo = false;
                 }
+
                 CrisisActivas.Remove(nombreCrisis);
             }
         }
 
-        public List<EventoSimulacion> ObtenerFEL()
+             public List<EventoSimulacion> ObtenerFEL()
         {
             return FEL.Where(e => e.Activo).OrderBy(e => e.TiempoEjecucion).ToList();
         }

@@ -137,7 +137,18 @@ namespace MA3_Simulador.MapaMilitar
             if (string.IsNullOrWhiteSpace(idA) || string.IsNullOrWhiteSpace(idB)) return false;
             if (idA.Equals(idB, StringComparison.OrdinalIgnoreCase)) return false;
             if (!Vecinos.TryGetValue(idA, out var vecinos)) return false;
-            return vecinos.Contains(idB);
+
+          
+            if (vecinos.Contains(idB)) return true;
+
+          
+            foreach (var n in vecinos)
+            {
+                if (Vecinos.TryGetValue(n, out var vecinos2) && vecinos2.Contains(idB))
+                    return true;
+            }
+
+            return false;
         }
 
      
